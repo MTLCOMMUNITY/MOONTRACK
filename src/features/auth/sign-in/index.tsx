@@ -40,7 +40,7 @@ export function SignIn() {
           <img
             src='/images/signin-community.webp'
             alt='Four young people celebrating around a laptop and a phone'
-            className='mt-auto h-44 w-full object-contain object-bottom sm:h-56 lg:h-auto lg:max-h-[52vh]'
+            className='mt-auto h-64 w-full object-contain object-bottom sm:h-72 lg:h-auto lg:max-h-[52vh]'
           />
         </div>
       </section>
