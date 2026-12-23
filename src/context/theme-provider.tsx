@@ -43,14 +43,8 @@ export function ThemeProvider({
   )
 
   // Optimized: Memoize the resolved theme calculation to prevent unnecessary re-computations
-  const resolvedTheme = useMemo((): ResolvedTheme => {
-    if (theme === 'system') {
-      return window.matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light'
-    }
-    return theme as ResolvedTheme
-  }, [theme])
+  // MoonTrack is designed for light mode only. Dark mode (from the device or an old setting) is ignored.
+  const resolvedTheme = useMemo((): ResolvedTheme => 'light', [])
 
   useEffect(() => {
     const root = window.document.documentElement
@@ -61,12 +55,7 @@ export function ThemeProvider({
       root.classList.add(currentResolvedTheme) // Add the new theme class
     }
 
-    const handleChange = () => {
-      if (theme === 'system') {
-        const systemTheme = mediaQuery.matches ? 'dark' : 'light'
-        applyTheme(systemTheme)
-      }
-    }
+    const handleChange = () => applyTheme('light')
 
     applyTheme(resolvedTheme)
 
