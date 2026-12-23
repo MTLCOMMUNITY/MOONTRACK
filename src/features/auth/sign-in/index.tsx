@@ -1,32 +1,77 @@
 import { useSearch } from '@tanstack/react-router'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { AuthLayout } from '../auth-layout'
 import { UserAuthForm } from './components/user-auth-form'
 
 export function SignIn() {
   const { redirect } = useSearch({ from: '/(auth)/sign-in' })
 
   return (
-    <AuthLayout>
-      <Card className='max-w-sm gap-4'>
-        <CardHeader className='text-center'>
-          <CardTitle className='text-xl font-semibold tracking-tight'>
-            Welcome to MoonTrack
-          </CardTitle>
-          <CardDescription>
-            Sign in to view your earnings and referral performance.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+    <div className='flex min-h-svh flex-col bg-background lg:flex-row'>
+      {/* Story side */}
+      <section className='p-3 lg:w-1/2 lg:p-6'>
+        <div className='flex h-full flex-col overflow-hidden rounded-[2rem] bg-[#f3f4f3]'>
+          <div className='flex flex-col gap-6 px-6 pt-6 lg:gap-7 lg:px-14 lg:pt-12'>
+            <div className='flex items-center gap-3'>
+              <img
+                src='/moon-logo.png'
+                alt=''
+                className='size-10 rounded-full lg:size-12'
+              />
+              <span className='text-lg font-extrabold tracking-tight lg:text-xl'>
+                MoonTech Life
+              </span>
+            </div>
+            <div className='hidden flex-col gap-4 lg:flex'>
+              <span className='w-fit rounded-full bg-lavender px-3.5 py-1.5 text-sm font-medium text-[#4b2e83]'>
+                MoonTrack · for our partners
+              </span>
+              <h1 className='text-4xl leading-[1.08] font-extrabold tracking-tight xl:text-5xl'>
+                Share the link.
+                <br />
+                Grow the community.
+                <br />
+                Get paid for it.
+              </h1>
+              <p className='max-w-lg text-base leading-relaxed text-[#4a5060]'>
+                Track every click and every paid sign-up from your link, and see
+                exactly what you are owed, in one place.
+              </p>
+            </div>
+          </div>
+          <img
+            src='/images/signin-community.webp'
+            alt='Four young people celebrating around a laptop and a phone'
+            className='mt-auto h-44 w-full object-contain object-bottom sm:h-56 lg:h-auto lg:max-h-[52vh]'
+          />
+        </div>
+      </section>
+
+      {/* Form side */}
+      <section className='flex flex-1 items-center justify-center px-6 py-8 lg:px-12'>
+        <div className='flex w-full max-w-md flex-col gap-7'>
+          <div className='flex flex-col gap-2'>
+            <h2 className='text-3xl font-extrabold tracking-tight lg:text-4xl'>
+              Welcome back
+            </h2>
+            <p className='text-base text-muted-foreground'>
+              Sign in to see your link, earnings and payouts.
+            </p>
+          </div>
           <UserAuthForm redirectTo={redirect} />
-        </CardContent>
-      </Card>
-    </AuthLayout>
+          <div className='rounded-2xl bg-muted px-5 py-4 text-sm leading-relaxed text-[#4a5060]'>
+            <b className='text-foreground'>New partner?</b> Accounts are by
+            invite only. Your invite comes from the MTL team by email.
+          </div>
+          <p className='text-sm text-muted-foreground'>
+            Need help? Email{' '}
+            <a
+              href='mailto:team@moontechlife.com'
+              className='font-semibold text-gold hover:underline'
+            >
+              team@moontechlife.com
+            </a>
+          </p>
+        </div>
+      </section>
+    </div>
   )
 }

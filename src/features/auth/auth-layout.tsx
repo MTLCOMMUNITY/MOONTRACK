@@ -8,28 +8,30 @@ export function AuthLayout({ children }: AuthLayoutProps) {
       <div className='mx-auto flex w-full max-w-sm flex-col justify-center space-y-6 py-8 sm:p-8'>
         {/* Brand header */}
         <div className='flex flex-col items-center gap-2 text-center'>
-          <div className='flex size-16 items-center justify-center overflow-hidden rounded-xl bg-primary/10'>
-            <img
-              src='/moon-logo.png'
-              alt='MoonTech Logo'
-              className='size-16 object-contain'
-            />
-          </div>
+          <img
+            src='/moon-logo.png'
+            alt=''
+            className='size-14 rounded-full object-contain'
+          />
           <div>
-            <h1 className='text-2xl font-bold tracking-tight'>
-              Moon<span className='text-primary'>Track</span>
+            <h1 className='text-2xl font-extrabold tracking-tight'>
+              MoonTech Life
             </h1>
-            <p className='text-xs text-muted-foreground'>
-              MoonTech Life Community
-            </p>
+            <p className='text-sm text-muted-foreground'>MoonTrack</p>
           </div>
         </div>
 
         {children}
 
         {/* Footer */}
-        <p className='text-center text-xs text-muted-foreground'>
-          Influencer Affiliate Dashboard &mdash; For internal use only
+        <p className='text-center text-sm text-muted-foreground'>
+          Need help? Email{' '}
+          <a
+            href='mailto:team@moontechlife.com'
+            className='font-semibold text-gold hover:underline'
+          >
+            team@moontechlife.com
+          </a>
         </p>
       </div>
     </div>

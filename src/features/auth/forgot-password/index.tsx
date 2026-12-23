@@ -164,7 +164,7 @@ export function ForgotPassword() {
                   Remember your password?{' '}
                   <Link
                     to='/sign-in'
-                    className='font-medium text-primary hover:underline'
+                    className='font-medium text-gold hover:underline'
                   >
                     Sign in
                   </Link>

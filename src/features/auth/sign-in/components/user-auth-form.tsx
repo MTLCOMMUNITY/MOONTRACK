@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Loader2, LogIn } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
@@ -106,7 +106,7 @@ export function UserAuthForm({
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className={cn('grid gap-3', className)}
+        className={cn('grid gap-5', className)}
         {...props}
       >
         <FormField
@@ -118,6 +118,7 @@ export function UserAuthForm({
               <FormControl>
                 <Input
                   type='email'
+                  className='h-13 rounded-2xl bg-white px-4 text-base'
                   placeholder='you@example.com'
                   autoComplete='email'
                   {...field}
@@ -136,7 +137,7 @@ export function UserAuthForm({
                 <span>Password</span>
                 <Link
                   to='/forgot-password'
-                  className='text-xs font-medium text-primary hover:underline'
+                  className='text-sm font-semibold text-gold hover:underline'
                   tabIndex={-1}
                 >
                   Forgot password?
@@ -144,6 +145,7 @@ export function UserAuthForm({
               </FormLabel>
               <FormControl>
                 <PasswordInput
+                  className='[&_input]:h-13 [&_input]:rounded-2xl [&_input]:bg-white [&_input]:px-4 [&_input]:text-base'
                   placeholder='••••••••'
                   autoComplete='current-password'
                   {...field}
@@ -154,14 +156,13 @@ export function UserAuthForm({
           )}
         />
 
-        <Button className='mt-2' disabled={isLoading || lockoutTime !== null}>
-          {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
+        <Button
+          className='mt-2 h-13 rounded-2xl text-base font-bold'
+          disabled={isLoading || lockoutTime !== null}
+        >
+          {isLoading && <Loader2 className='animate-spin' />}
           {lockoutTime !== null ? `Locked (${lockoutTime}s)` : 'Sign in'}
         </Button>
-
-        <p className='text-center text-xs text-muted-foreground'>
-          Access is by invitation only. Contact your manager for credentials.
-        </p>
       </form>
     </Form>
   )
