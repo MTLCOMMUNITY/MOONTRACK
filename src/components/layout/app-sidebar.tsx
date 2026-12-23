@@ -9,6 +9,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  SidebarTrigger,
 } from '@/components/ui/sidebar'
 import { sidebarData, adminNavGroups } from './data/sidebar-data'
 import { NavGroup } from './nav-group'
@@ -27,35 +28,52 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible={collapsible} variant={variant}>
-      <SidebarHeader>
+      <SidebarHeader className='px-3 pt-6 pb-4'>
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size='lg' asChild>
+          <SidebarMenuItem className='flex items-center gap-2'>
+            <SidebarMenuButton
+              size='lg'
+              asChild
+              className='hover:bg-transparent active:bg-transparent'
+            >
               <a href={currentUser.isAdmin ? '/optcontrol' : '/dashboard'}>
-                <div className='flex aspect-square size-10 items-center justify-center overflow-hidden rounded-lg bg-sidebar-primary/10'>
-                  <img
-                    src='/moon-logo.png'
-                    alt='Logo'
-                    className='size-10 object-contain'
-                  />
-                </div>
-                <div className='grid flex-1 text-start text-sm leading-tight'>
-                  <span className='truncate font-semibold'>MoonTrack</span>
-                  <span className='truncate text-xs text-muted-foreground'>
-                    MoonTech Life
-                  </span>
-                </div>
+                <img
+                  src='/moon-logo.png'
+                  alt=''
+                  className='size-10 shrink-0 rounded-full object-contain'
+                />
+                <span className='truncate text-lg font-extrabold tracking-tight text-foreground'>
+                  MoonTech Life
+                </span>
               </a>
             </SidebarMenuButton>
+            <SidebarTrigger
+              aria-label='Collapse menu'
+              className='hidden text-muted-foreground group-data-[collapsible=icon]:hidden md:inline-flex'
+            />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className='px-1'>
         {navGroups.map((props) => (
           <NavGroup key={props.title} {...props} />
         ))}
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className='gap-3 px-3 pb-5'>
+        {!currentUser.isAdmin && !currentUser.loading && (
+          <div className='rounded-2xl bg-[#464c54] p-4 text-sm leading-relaxed text-white group-data-[collapsible=icon]:hidden'>
+            <p className='mb-1 text-xs text-[#d9dbe0]'>Need help?</p>
+            <p>
+              Message the MTL team on WhatsApp or email{' '}
+              <a
+                href='mailto:team@moontechlife.com'
+                className='underline underline-offset-2'
+              >
+                team@moontechlife.com
+              </a>
+            </p>
+          </div>
+        )}
         <NavUser user={currentUser} />
       </SidebarFooter>
       <SidebarRail />

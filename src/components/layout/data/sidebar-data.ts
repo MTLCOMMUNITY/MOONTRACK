@@ -1,8 +1,11 @@
 import {
+  IconSmartHome,
+  IconChartLine,
+  IconShare,
+  IconUser,
   IconCash,
   IconLayoutDashboard,
   IconLink,
-  IconWallet,
   IconSettings,
   IconUserCog,
   IconPalette,
@@ -31,55 +34,14 @@ export const sidebarData: SidebarData = {
   ],
   navGroups: [
     {
-      title: 'Main',
+      title: 'Menu',
       items: [
-        {
-          title: 'Dashboard',
-          url: '/dashboard',
-          icon: IconLayoutDashboard,
-        },
-        {
-          title: 'Earnings',
-          url: '/earnings',
-          icon: IconCash,
-        },
-        {
-          title: 'Referral Links',
-          url: '/referrals',
-          icon: IconLink,
-        },
-        {
-          title: 'Payouts',
-          url: '/payouts',
-          icon: IconWallet,
-        },
-        {
-          title: 'Bank Details',
-          url: '/bank',
-          icon: IconBuildingBank,
-        },
-      ],
-    },
-    {
-      title: 'Other',
-      items: [
-        {
-          title: 'Settings',
-          icon: IconSettings,
-          items: [
-            {
-              title: 'Profile',
-              url: '/settings',
-              icon: IconUserCog,
-            },
-
-            {
-              title: 'Appearance',
-              url: '/settings/appearance',
-              icon: IconPalette,
-            },
-          ],
-        },
+        { title: 'Home', url: '/dashboard', icon: IconSmartHome },
+        { title: 'Earnings', url: '/earnings', icon: IconChartLine },
+        { title: 'Payouts', url: '/payouts', icon: IconCreditCard },
+        { title: 'Referral Links', url: '/referrals', icon: IconShare },
+        { title: 'Profile and bank', url: '/bank', icon: IconUser },
+        { title: 'Settings', url: '/settings', icon: IconSettings },
       ],
     },
   ],

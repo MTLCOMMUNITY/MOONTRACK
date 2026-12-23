@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 
 type HeaderProps = React.HTMLAttributes<HTMLElement> & {
@@ -26,7 +25,8 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
   return (
     <header
       className={cn(
-        'z-50 h-16',
+        'z-50 h-16 bg-background md:h-20',
+        !children && 'md:hidden',
         fixed && 'header-fixed peer/header sticky top-0 w-[inherit]',
         offset > 10 && fixed ? 'shadow' : 'shadow-none',
         className
@@ -35,14 +35,23 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
     >
       <div
         className={cn(
-          'relative flex h-full items-center gap-3 p-4 sm:gap-4',
+          'relative flex h-full items-center gap-3 p-4 sm:gap-4 md:px-10 md:pt-8 [&_h1]:font-bold md:[&_h1]:text-3xl md:[&_h1]:font-extrabold',
           offset > 10 &&
             fixed &&
             'after:absolute after:inset-0 after:-z-10 after:bg-background/20 after:backdrop-blur-lg'
         )}
       >
-        <SidebarTrigger variant='outline' className='max-md:scale-125' />
-        <Separator orientation='vertical' className='h-6' />
+        <SidebarTrigger variant='outline' className='md:hidden' />
+        <img
+          src='/moon-logo.png'
+          alt=''
+          className='size-8 shrink-0 rounded-full md:hidden'
+        />
+        {!children && (
+          <span className='me-auto text-base font-extrabold tracking-tight'>
+            MoonTech Life
+          </span>
+        )}
         {children}
       </div>
     </header>

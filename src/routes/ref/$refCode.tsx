@@ -65,7 +65,7 @@ function ReferralTracker() {
 
   return (
     <div className='flex min-h-screen flex-col items-center justify-center gap-4 bg-background'>
-      <IconLoader2 className='size-10 animate-spin text-primary' />
+      <IconLoader2 className='size-10 animate-spin text-gold' />
       <p className='text-sm text-muted-foreground'>
         Applying your invite code...
       </p>
