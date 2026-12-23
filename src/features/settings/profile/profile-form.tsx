@@ -176,7 +176,7 @@ export function ProfileForm() {
               <Skeleton className='h-6 w-full' />
             ) : profile?.shareable_ref_code ? (
               <p className='font-mono text-xs break-all text-muted-foreground'>
-                https://moontrack.moontechlife.com/ref/
+                https://moontechlife.com/scholarship?ref=
                 {profile.shareable_ref_code}
               </p>
             ) : (

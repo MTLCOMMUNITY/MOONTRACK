@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { IconCheck, IconCreditCard, IconFileText } from '@tabler/icons-react'
 import QRCode from 'qrcode'
+import { toast } from 'sonner'
+import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { type ActivityItem, useHome } from '@/hooks/use-home'
@@ -9,7 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 
-const LINK_BASE = 'https://moontrack.moontechlife.com/ref/'
+const LINK_BASE = 'https://moontechlife.com/scholarship?ref='
 
 const naira = (n: number) => '₦' + Math.round(n).toLocaleString('en-NG')
 
@@ -31,8 +33,24 @@ function timeAgo(iso: string) {
 export function Dashboard() {
   const currentUser = useCurrentUser()
   const navigate = useNavigate()
-  const { data, loading } = useHome()
+  const { data, loading, reload } = useHome()
   const [copied, setCopied] = useState(false)
+  const [requesting, setRequesting] = useState(false)
+
+  async function requestPayout() {
+    setRequesting(true)
+    const { data: res, error } = await supabase.rpc('request_payout')
+    setRequesting(false)
+    if (error) {
+      toast.error(error.message)
+      return
+    }
+    const amt = Number((res as { amount?: number } | null)?.amount ?? 0)
+    toast.success(
+      `Payout of ${naira(amt)} requested. The MTL team will send it to your bank.`
+    )
+    reload()
+  }
 
   // Admins belong in the Control Panel
   useEffect(() => {
@@ -42,7 +60,7 @@ export function Dashboard() {
 
   const fullLink = data.refCode ? LINK_BASE + data.refCode : ''
   const shownLink = fullLink.replace(/^https:\/\//, '')
-  const shareText = `Join the ${data.campaign || 'MoonTechLife'} programme: ${fullLink}`
+  const shareText = `Apply for the ${data.campaign || 'MoonTechLife'} scholarship: ${fullLink}`
 
   async function copy() {
     if (!fullLink) return
@@ -134,7 +152,7 @@ export function Dashboard() {
                 </div>
                 <div className='flex flex-wrap gap-2.5'>
                   <a
-                    className='inline-flex min-h-11 items-center rounded-full border border-[#c9ccd6] px-5 text-sm font-medium hover:bg-white'
+                    className='inline-flex min-h-11 items-center rounded-full border border-input px-5 text-sm font-medium hover:bg-white'
                     href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
                     target='_blank'
                     rel='noopener noreferrer'
@@ -142,7 +160,7 @@ export function Dashboard() {
                     Share on WhatsApp
                   </a>
                   <a
-                    className='inline-flex min-h-11 items-center rounded-full border border-[#c9ccd6] px-5 text-sm font-medium hover:bg-white'
+                    className='inline-flex min-h-11 items-center rounded-full border border-input px-5 text-sm font-medium hover:bg-white'
                     href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}`}
                     target='_blank'
                     rel='noopener noreferrer'
@@ -152,7 +170,7 @@ export function Dashboard() {
                   <button
                     type='button'
                     onClick={downloadQr}
-                    className='inline-flex min-h-11 items-center rounded-full border border-[#c9ccd6] px-5 text-sm font-medium hover:bg-white'
+                    className='inline-flex min-h-11 items-center rounded-full border border-input px-5 text-sm font-medium hover:bg-white'
                   >
                     Download QR code
                   </button>
@@ -177,7 +195,9 @@ export function Dashboard() {
               </span>
             )}
             <span className='text-sm text-[#4a5060]'>
-              Earned and not yet paid out
+              {data.requested > 0
+                ? `${naira(data.requested)} requested, the MTL team is sending it`
+                : 'Earned and not yet paid out'}
             </span>
             <div className='my-3 h-px bg-[#e8d9ae]' />
             <div className='flex items-center justify-between gap-3 text-sm'>
@@ -193,6 +213,25 @@ export function Dashboard() {
                 </Link>
               )}
             </div>
+            {!loading &&
+              data.owed > 0 &&
+              data.requested === 0 &&
+              (data.bankLabel ? (
+                <button
+                  type='button'
+                  onClick={requestPayout}
+                  disabled={requesting}
+                  className='mt-3 self-start text-sm font-bold text-gold underline-offset-4 hover:underline disabled:opacity-50'
+                >
+                  {requesting
+                    ? 'Requesting…'
+                    : `Request payout of ${naira(data.owed)}`}
+                </button>
+              ) : (
+                <span className='mt-3 text-sm text-[#4a5060]'>
+                  Add your bank details to request a payout.
+                </span>
+              ))}
           </div>
         </section>
 
@@ -268,9 +307,6 @@ export function Dashboard() {
                 ))}
               </ul>
             )}
-            <p className='mt-2 text-xs text-muted-foreground'>
-              We never show applicants' names or contact details.
-            </p>
           </div>
 
           <div className='flex flex-col gap-5 rounded-3xl border bg-white p-5 md:p-7'>
@@ -362,16 +398,17 @@ function ActivityRow({
   last: boolean
   bank: string | null
 }) {
+  const who = item.name ? ` · ${item.name}` : ''
   const cfg = {
     paid: {
       icon: IconCheck,
       tile: 'bg-mint text-[#1f6b3a]',
-      title: 'New paid sign-up',
+      title: `Paid${who}`,
     },
     applied: {
       icon: IconFileText,
       tile: 'bg-sky text-[#2b3f80]',
-      title: 'New application',
+      title: `Applied${who}`,
     },
     payout: {
       icon: IconCreditCard,
@@ -380,12 +417,7 @@ function ActivityRow({
     },
   }[item.kind]
   return (
-    <li
-      className={cn(
-        'flex items-center gap-3.5 py-3.5',
-        !last && 'border-b border-[#f1ece1]'
-      )}
-    >
+    <li className={cn('flex items-center gap-3.5 py-3.5', !last && 'border-b')}>
       <span
         className={cn(
           'flex size-10 shrink-0 items-center justify-center rounded-xl',

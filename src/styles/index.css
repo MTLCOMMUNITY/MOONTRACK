@@ -22,6 +22,16 @@
     overflow: unset !important;
   }
 
+  /* Keep autofilled fields white (browsers paint them blue) */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+    -webkit-text-fill-color: #111624;
+    caret-color: #111624;
+    transition: background-color 9999s ease-out 0s;
+  }
+
   /* Cursor pointer for buttons */
   button:not(:disabled),
   [role='button']:not(:disabled) {

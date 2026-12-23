@@ -371,7 +371,7 @@ export function AdminPayouts() {
                               value={p.status}
                               onValueChange={(v) => updateStatus(p.id, v)}
                             >
-                              <SelectTrigger className='h-7 w-24 text-xs'>
+                              <SelectTrigger className='h-7 w-28 text-xs'>
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -379,9 +379,13 @@ export function AdminPayouts() {
                                   <SelectItem
                                     key={s}
                                     value={s}
-                                    className='text-xs capitalize'
+                                    className='text-xs'
                                   >
-                                    {s}
+                                    {s === 'pending'
+                                      ? 'Requested'
+                                      : s === 'paid'
+                                        ? 'Paid'
+                                        : 'Failed'}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
