@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import QRCode from 'qrcode'
 import { useReferrals, type ReferralLink } from '@/hooks/use-referrals'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Header } from '@/components/layout/header'
@@ -10,6 +11,12 @@ const LINK_BASE = 'https://moontechlife.com/scholarship?ref='
 function LinkCard({ link }: { link: ReferralLink }) {
   const [copied, setCopied] = useState<'link' | 'code' | null>(null)
   const full = LINK_BASE + link.ref_code
+  const signups = link.conversion_count ?? 0
+  const rate =
+    link.click_count > 0
+      ? ((signups / link.click_count) * 100).toFixed(1) + '%'
+      : '—'
+  const shareText = `Apply for the 100 Days Tech Challenge scholarship: ${full}`
   async function copy(text: string, what: 'link' | 'code') {
     try {
       await navigator.clipboard.writeText(text)
@@ -19,18 +26,33 @@ function LinkCard({ link }: { link: ReferralLink }) {
       /* clipboard blocked */
     }
   }
+  async function downloadQr() {
+    const url = await QRCode.toDataURL(full, {
+      width: 1024,
+      margin: 2,
+      color: { dark: '#111624', light: '#ffffff' },
+    })
+    const el = document.createElement('a')
+    el.href = url
+    el.download = `moontechlife-${link.ref_code}-qr.png`
+    el.click()
+  }
+  const outline =
+    'inline-flex min-h-11 items-center rounded-full border border-input bg-white/70 px-5 text-sm font-medium hover:bg-white'
   return (
-    <Panel
-      title={
-        <span className='flex items-center gap-3'>Code {link.ref_code}</span>
-      }
-      action={
-        <Pill tone={link.is_active ? 'green' : 'grey'}>
-          {link.is_active ? 'Active' : 'Paused'}
-        </Pill>
-      }
-    >
-      <div className='flex flex-col gap-3 rounded-3xl bg-muted p-4 md:p-5'>
+    <section className='grid gap-4 lg:grid-cols-5'>
+      <div className='flex min-w-0 flex-col gap-5 rounded-3xl bg-lavender p-5 md:p-7 lg:col-span-3'>
+        <div className='flex flex-wrap items-center justify-between gap-3'>
+          <div>
+            <p className='text-sm font-medium text-[#4b2e83]'>Your code</p>
+            <p className='text-2xl font-extrabold tracking-tight'>
+              {link.ref_code}
+            </p>
+          </div>
+          <Pill tone={link.is_active ? 'green' : 'grey'}>
+            {link.is_active ? 'Active' : 'Paused'}
+          </Pill>
+        </div>
         <div className='flex flex-col gap-3 sm:flex-row'>
           <div className='min-w-0 flex-1 rounded-2xl bg-white px-4 py-3.5 text-base font-medium [overflow-wrap:anywhere]'>
             moontechlife.com/scholarship?ref=
@@ -44,28 +66,63 @@ function LinkCard({ link }: { link: ReferralLink }) {
             {copied === 'link' ? 'Copied' : 'Copy link'}
           </button>
         </div>
-        <button
-          type='button'
-          onClick={() => copy(link.ref_code, 'code')}
-          className='self-start text-sm font-semibold text-gold underline-offset-4 hover:underline'
-        >
-          {copied === 'code' ? 'Code copied' : 'Copy the code only'}
-        </button>
+        <div className='flex flex-wrap gap-2.5'>
+          <a
+            className={outline}
+            href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+            target='_blank'
+            rel='noopener noreferrer'
+          >
+            Share on WhatsApp
+          </a>
+          <a
+            className={outline}
+            href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}`}
+            target='_blank'
+            rel='noopener noreferrer'
+          >
+            Share on X
+          </a>
+          <button
+            type='button'
+            onClick={() => copy(link.ref_code, 'code')}
+            className={outline}
+          >
+            {copied === 'code' ? 'Code copied' : 'Copy code only'}
+          </button>
+          <button type='button' onClick={downloadQr} className={outline}>
+            Download QR code
+          </button>
+        </div>
+        <p className='mt-auto rounded-2xl bg-white/70 px-4 py-3 text-sm leading-relaxed text-[#4b2e83]'>
+          <b>Tip:</b> pin your link in your bio and say your code out loud in
+          your videos. Anyone who applies through it within 30 days is counted
+          for you.
+        </p>
       </div>
-      <div className='grid grid-cols-2 gap-3'>
-        <StatTile
-          tone='grey'
-          label='Link clicks'
-          value={link.click_count.toLocaleString('en-NG')}
-        />
+      <div className='grid grid-cols-2 gap-3 lg:col-span-2 lg:grid-cols-1 lg:gap-4'>
         <StatTile
           tone='sky'
-          label='Sign-ups'
-          value={(link.conversion_count ?? 0).toLocaleString('en-NG')}
-          note='Applied or paid through this link'
+          label='Link clicks'
+          value={link.click_count.toLocaleString('en-NG')}
+          note='People who opened your link'
         />
+        <StatTile
+          tone='mint'
+          label='Sign-ups'
+          value={signups.toLocaleString('en-NG')}
+          note='Applied or paid through your link'
+        />
+        <div className='col-span-2 lg:col-span-1'>
+          <StatTile
+            tone='peach'
+            label='From click to sign-up'
+            value={rate}
+            note='Out of every 100 clicks'
+          />
+        </div>
       </div>
-    </Panel>
+    </section>
   )
 }
 
@@ -94,26 +151,41 @@ export function Referrals() {
             />
           </Panel>
         ) : (
-          <div className='grid gap-5 lg:grid-cols-2'>
+          <div className='flex flex-col gap-6'>
             {links.map((l) => (
               <LinkCard key={l.id} link={l} />
             ))}
           </div>
         )}
         <Panel title='How it works'>
-          <ol className='grid gap-3 text-sm text-[#4a5060] md:grid-cols-3'>
-            <li className='rounded-2xl bg-warm p-4'>
-              <b className='block text-foreground'>1. Share your link</b>In your
-              videos, captions, status and bio.
+          <ol className='grid gap-3 md:grid-cols-3'>
+            <li className='flex flex-col gap-2 rounded-2xl bg-cream p-5'>
+              <span className='flex size-9 items-center justify-center rounded-full bg-white text-sm font-extrabold text-[#6b4e1f]'>
+                1
+              </span>
+              <b className='text-base'>Share your link</b>
+              <span className='text-sm text-[#4a5060]'>
+                Put it in your videos, captions, status and bio.
+              </span>
             </li>
-            <li className='rounded-2xl bg-warm p-4'>
-              <b className='block text-foreground'>2. They apply and pay</b>We
-              remember your link for 30 days, even if they come back later.
+            <li className='flex flex-col gap-2 rounded-2xl bg-sky p-5'>
+              <span className='flex size-9 items-center justify-center rounded-full bg-white text-sm font-extrabold text-[#2b3f80]'>
+                2
+              </span>
+              <b className='text-base'>They apply and pay</b>
+              <span className='text-sm text-[#4a5060]'>
+                We remember your link for 30 days, even if they come back later.
+              </span>
             </li>
-            <li className='rounded-2xl bg-warm p-4'>
-              <b className='block text-foreground'>3. You earn</b>For every
-              person who pays, you earn your commission. Request a payout any
-              time.
+            <li className='flex flex-col gap-2 rounded-2xl bg-mint p-5'>
+              <span className='flex size-9 items-center justify-center rounded-full bg-white text-sm font-extrabold text-[#1f6b3a]'>
+                3
+              </span>
+              <b className='text-base'>You earn</b>
+              <span className='text-sm text-[#4a5060]'>
+                Every person who pays earns you commission. Request a payout any
+                time.
+              </span>
             </li>
           </ol>
         </Panel>
