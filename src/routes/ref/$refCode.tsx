@@ -21,15 +21,7 @@ function ReferralTracker() {
       if (hasTracked.current) return
       hasTracked.current = true
 
-      // Track click
-      fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/track-click`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-        },
-        body: JSON.stringify({ ref_code: normalizedRefCode }),
-      }).catch(() => {})
+      // The click is counted by the scholarship page itself (it reports it to MoonTrack), so it is not counted here too.
 
       // Validate ref code
       const { data: link } = await supabase
@@ -41,9 +33,8 @@ function ReferralTracker() {
 
       if (link) {
         saveRefCode(normalizedRefCode)
-        // Redirect to the new internal sales page.
-        // The refCode is already saved in localStorage for this domain.
-        window.location.href = '/ai-website-bootcamp'
+        // Old /ref/CODE links now lead to the 100 Days Tech Challenge scholarship page with the code attached.
+        window.location.href = `https://www.moontechlife.com/scholarship?ref=${encodeURIComponent(normalizedRefCode)}`
       } else {
         setError(true)
       }
