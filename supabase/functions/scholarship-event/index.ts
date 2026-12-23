@@ -7,7 +7,10 @@ const isValidReferralCode = (v: string) => /^[A-Za-z0-9_-]{1,64}$/.test(v)
 
 // Finds the influencer for a code: an active or paused referral link first, then the influencer's own code.
 // deno-lint-ignore no-explicit-any
-async function resolveReferralAttribution(db: any, code: string) {
+async function resolveReferralAttribution(db: any, rawCode: string) {
+  // Renamed codes keep working: an old code maps to its new one.
+  const { data: alias } = await db.from('referral_code_aliases').select('ref_code').eq('old_code', rawCode).maybeSingle()
+  const code: string = alias?.ref_code ?? rawCode
   const { data: link } = await db.from('referral_links')
     .select('influencer_id, ref_code, is_active').eq('ref_code', code).maybeSingle()
   if (link?.influencer_id) {
