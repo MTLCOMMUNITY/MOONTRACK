@@ -1,37 +1,46 @@
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
+  /* MoonTechLife palette (Ibukun's MoonTrack redesign, Dec 2026) */
+  --radius: 1rem;
+  --background: #fcfcfc;
+  --foreground: #111624;
+  --card: #ffffff;
+  --card-foreground: #111624;
+  --popover: #ffffff;
+  --popover-foreground: #111624;
+  --primary: #f1d28a;
+  --primary-foreground: #111624;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #111624;
+  --muted: #f4f4f5;
+  --muted-foreground: #60636a;
+  --accent: #f3f4f3;
+  --accent-foreground: #111624;
+  --destructive: #c0392b;
+  --border: #efeae0;
+  --input: #e4e1d8;
+  --ring: #9b7641;
+  --chart-1: #9b7641;
+  --chart-2: #ede4ff;
+  --chart-3: #e0e9fe;
+  --chart-4: #e3f8eb;
+  --chart-5: #ffeedb;
 
-  --sidebar: var(--background);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--accent);
-  --sidebar-accent-foreground: var(--accent-foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
+  --gold: #9b7641;
+  --cream: #fef3d6;
+  --lavender: #ede4ff;
+  --sky: #e0e9fe;
+  --peach: #ffeedb;
+  --mint: #e3f8eb;
+  --warm: #faf8f3;
+
+  --sidebar: #f3f4f3;
+  --sidebar-foreground: #60636a;
+  --sidebar-primary: #9b7641;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e9eae8;
+  --sidebar-accent-foreground: #111624;
+  --sidebar-border: #f3f4f3;
+  --sidebar-ring: #9b7641;
 }
 
 .dark {
@@ -61,6 +70,7 @@
 }
 
 @theme inline {
+  --font-jakarta: 'Plus Jakarta Sans', 'sans-serif';
   --font-inter: 'Inter', 'sans-serif';
   --font-manrope: 'Manrope', 'sans-serif';
 
@@ -100,6 +110,13 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
+  --color-gold: var(--gold);
+  --color-cream: var(--cream);
+  --color-lavender: var(--lavender);
+  --color-sky: var(--sky);
+  --color-peach: var(--peach);
+  --color-mint: var(--mint);
+  --color-warm: var(--warm);
   --color-brand-gold: #e2c044;
   --color-brand-gold-glow: #e2c05c;
   --color-brand-gold-dark: #cb9a35;

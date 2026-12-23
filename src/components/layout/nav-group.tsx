@@ -38,8 +38,8 @@ export function NavGroup({ title, items }: NavGroupProps) {
   const href = useLocation({ select: (location) => location.href })
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>{title}</SidebarGroupLabel>
-      <SidebarMenu>
+      {title !== 'Menu' && <SidebarGroupLabel>{title}</SidebarGroupLabel>}
+      <SidebarMenu className='gap-1.5'>
         {items.map((item) => {
           const key = `${item.title}-${item.url}`
 
