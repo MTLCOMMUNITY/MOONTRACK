@@ -79,7 +79,7 @@ export function UpdatePassword() {
     { ok: /[a-z]/.test(password), label: 'One small letter' },
     {
       ok: /[!@#$%^&*(),.?":{}|<>\\[\]\\/`~_+\-=]/.test(password),
-      label: 'One symbol, like ! or @',
+      label: 'One symbol (like !)',
     },
   ]
   const field =
