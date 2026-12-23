@@ -1,206 +1,169 @@
-import { IconWallet, IconCash, IconClock } from '@tabler/icons-react'
+import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { toast } from 'sonner'
+import { supabase } from '@/lib/supabase'
+import { useHome } from '@/hooks/use-home'
 import { usePayouts, type Payout } from '@/hooks/use-payouts'
-import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
-import { LiveBadge } from '@/components/live-badge'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { ThemeSwitch } from '@/components/theme-switch'
+import {
+  DataTable,
+  EmptyState,
+  PageHeading,
+  Panel,
+  Pill,
+  StatTile,
+  fmtDate,
+  naira,
+} from '@/components/mt'
 
-function fmt(amount: number) {
-  return new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency: 'NGN',
-    minimumFractionDigits: 0,
-  }).format(amount)
-}
-
-function fmtDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  })
-}
-
-function StatusBadge({ status }: { status: Payout['status'] }) {
-  const map: Record<Payout['status'], { label: string; className: string }> = {
-    paid: {
-      label: 'Paid',
-      className:
-        'border-green-500/30 bg-green-500/10 text-green-600 dark:text-green-400',
-    },
-    pending: {
-      label: 'Pending',
-      className:
-        'border-yellow-500/30 bg-yellow-500/10 text-yellow-600 dark:text-yellow-400',
-    },
-    failed: {
-      label: 'Failed',
-      className:
-        'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400',
-    },
-  }
-  // eslint-disable-next-line security/detect-object-injection
-  const v = map[status] ?? map.pending
-  return (
-    <Badge variant='outline' className={v.className}>
-      {v.label}
-    </Badge>
-  )
-}
-
-function SummaryCard({
-  title,
-  value,
-  icon: Icon,
-  loading,
-}: {
-  title: string
-  value: string
-  icon: React.ElementType
-  loading: boolean
-}) {
-  return (
-    <Card>
-      <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-        <CardTitle className='text-sm font-medium text-muted-foreground'>
-          {title}
-        </CardTitle>
-        <Icon className='size-4 text-muted-foreground' />
-      </CardHeader>
-      <CardContent>
-        {loading ? (
-          <Skeleton className='h-7 w-32' />
-        ) : (
-          <div className='text-2xl font-bold tracking-tight'>{value}</div>
-        )}
-      </CardContent>
-    </Card>
-  )
+const statusPill: Record<
+  Payout['status'],
+  { tone: 'green' | 'peach' | 'red'; label: string }
+> = {
+  paid: { tone: 'green', label: 'Paid' },
+  pending: { tone: 'peach', label: 'Requested' },
+  failed: { tone: 'red', label: 'Failed' },
 }
 
 export function Payouts() {
-  const { payouts, loading, error, isLive, totalPaid, totalPending } =
-    usePayouts()
+  const { payouts, loading, totalPaid } = usePayouts()
+  const home = useHome()
+  const [requesting, setRequesting] = useState(false)
+  const { owed, requested, bankLabel } = home.data
+
+  async function requestPayout() {
+    setRequesting(true)
+    const { data, error } = await supabase.rpc('request_payout')
+    setRequesting(false)
+    if (error) {
+      toast.error(error.message)
+      return
+    }
+    const amt = Number((data as { amount?: number } | null)?.amount ?? 0)
+    toast.success(
+      `Payout of ${naira(amt)} requested. The MTL team will send it to your bank.`
+    )
+    home.reload()
+    window.setTimeout(() => window.location.reload(), 1200)
+  }
 
   return (
     <>
-      {/* Header */}
-      <Header>
-        <div className='flex items-center gap-2'>
-          <h1 className='text-xl font-semibold tracking-tight'>Payouts</h1>
-          <LiveBadge isLive={isLive} />
-        </div>
-        <div className='ms-auto flex items-center gap-2'>
-          <ThemeSwitch />
-          <ProfileDropdown />
-        </div>
-      </Header>
+      <Header />
+      <Main className='flex flex-col gap-6 md:py-10'>
+        <PageHeading
+          title='Payouts'
+          subtitle='Request your money whenever you want it. The MTL team sends it to your bank.'
+        />
 
-      {/* Main content */}
-      <Main>
-        {/* Error */}
-        {error && (
-          <div className='mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-400'>
-            Failed to load payouts: {error}
-          </div>
-        )}
-
-        {/* Summary cards */}
-        <div className='mb-6 grid gap-4 sm:grid-cols-3'>
-          <SummaryCard
-            title='Total Paid Out'
-            value={fmt(totalPaid)}
-            icon={IconCash}
-            loading={loading}
-          />
-          <SummaryCard
-            title='Pending Payouts'
-            value={fmt(totalPending)}
-            icon={IconClock}
-            loading={loading}
-          />
-          <SummaryCard
-            title='Total Transactions'
-            value={loading ? '—' : String(payouts.length)}
-            icon={IconWallet}
-            loading={loading}
-          />
-        </div>
-
-        {/* Payouts table */}
-        <Card>
-          <CardHeader>
-            <CardTitle className='text-base font-semibold'>
-              Payout History
-            </CardTitle>
-          </CardHeader>
-          <CardContent className='p-0'>
-            {loading ? (
-              <div className='space-y-3 p-6'>
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} className='h-10 w-full' />
-                ))}
-              </div>
-            ) : payouts.length === 0 ? (
-              <div className='flex flex-col items-center justify-center gap-2 py-16 text-center text-muted-foreground'>
-                <IconWallet className='size-10 opacity-30' />
-                <p className='text-sm font-medium'>No payouts recorded yet</p>
-                <p className='text-xs'>
-                  Payouts will appear here once your commission is disbursed.
-                </p>
-              </div>
+        <section className='grid gap-4 lg:grid-cols-3'>
+          <div className='flex flex-col gap-2 rounded-3xl bg-cream p-5 md:p-7 lg:col-span-2'>
+            <span className='text-sm font-medium text-[#6b4e1f]'>
+              Ready to pay out
+            </span>
+            {home.loading ? (
+              <Skeleton className='h-12 w-40 bg-white/60' />
             ) : (
-              <div className='overflow-x-auto'>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Date</TableHead>
-                      <TableHead className='text-right'>Amount</TableHead>
-                      <TableHead>Method</TableHead>
-                      <TableHead>Reference</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Note</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {payouts.map((p) => (
-                      <TableRow key={p.id}>
-                        <TableCell className='text-sm whitespace-nowrap'>
-                          {fmtDate(p.payout_date)}
-                        </TableCell>
-                        <TableCell className='text-right font-semibold text-green-600 dark:text-green-400'>
-                          {fmt(p.amount)}
-                        </TableCell>
-                        <TableCell className='capitalize'>{p.method}</TableCell>
-                        <TableCell className='font-mono text-xs text-muted-foreground'>
-                          {p.reference ?? '—'}
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge status={p.status} />
-                        </TableCell>
-                        <TableCell className='max-w-xs truncate text-xs text-muted-foreground'>
-                          {p.note ?? '—'}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <span className='text-4xl font-extrabold tracking-tight md:text-5xl'>
+                {naira(owed)}
+              </span>
             )}
-          </CardContent>
-        </Card>
+            <span className='text-sm text-[#4a5060]'>
+              {requested > 0
+                ? `You have a request of ${naira(requested)} in progress.`
+                : bankLabel
+                  ? `Goes to ${bankLabel}`
+                  : 'Add your bank details before you request a payout.'}
+            </span>
+            <div className='mt-3'>
+              {home.loading ? null : !bankLabel ? (
+                <Link
+                  to='/bank'
+                  className='text-sm font-bold text-gold underline-offset-4 hover:underline'
+                >
+                  Add bank details
+                </Link>
+              ) : requested > 0 ? null : owed > 0 ? (
+                <button
+                  type='button'
+                  onClick={requestPayout}
+                  disabled={requesting}
+                  className='min-h-11 rounded-2xl bg-primary px-6 text-sm font-bold text-primary-foreground hover:bg-primary/85 disabled:opacity-50'
+                >
+                  {requesting ? 'Requesting…' : `Request ${naira(owed)}`}
+                </button>
+              ) : (
+                <span className='text-sm text-[#4a5060]'>
+                  Nothing to pay out yet.
+                </span>
+              )}
+            </div>
+          </div>
+          <div className='grid grid-cols-2 gap-3 lg:grid-cols-1'>
+            <StatTile
+              tone='mint'
+              label='Paid out so far'
+              value={naira(totalPaid)}
+              loading={loading}
+            />
+            <StatTile
+              tone='peach'
+              label='Requested'
+              value={naira(requested)}
+              loading={home.loading}
+            />
+          </div>
+        </section>
+
+        <Panel title='Payout history'>
+          {loading ? (
+            <div className='flex flex-col gap-3'>
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className='h-11 w-full rounded-xl' />
+              ))}
+            </div>
+          ) : payouts.length === 0 ? (
+            <EmptyState
+              title='No payouts yet'
+              text='Your payout requests and payments will show here.'
+            />
+          ) : (
+            <DataTable
+              head={[
+                { label: 'Date' },
+                { label: 'Amount', align: 'right' },
+                { label: 'Method' },
+                { label: 'Reference' },
+                { label: 'Status' },
+              ]}
+            >
+              {payouts.map((p) => {
+                const st = statusPill[p.status] ?? statusPill.pending
+                return (
+                  <tr key={p.id}>
+                    <td className='whitespace-nowrap text-muted-foreground'>
+                      {fmtDate(p.payout_date)}
+                    </td>
+                    <td className='text-right font-bold whitespace-nowrap'>
+                      {naira(p.amount)}
+                    </td>
+                    <td className='capitalize'>
+                      {(p.method || '').replace(/_/g, ' ') || '—'}
+                    </td>
+                    <td className='text-muted-foreground'>
+                      {p.reference || '—'}
+                    </td>
+                    <td>
+                      <Pill tone={st.tone}>{st.label}</Pill>
+                    </td>
+                  </tr>
+                )
+              })}
+            </DataTable>
+          )}
+        </Panel>
       </Main>
     </>
   )

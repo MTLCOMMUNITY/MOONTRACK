@@ -6,6 +6,7 @@ export type ActivityItem = {
   kind: 'paid' | 'applied' | 'payout'
   at: string
   amount: number | null
+  name: string | null
 }
 
 export type HomeData = {
@@ -21,6 +22,7 @@ export type HomeData = {
   earned: number
   paidOut: number
   owed: number
+  requested: number
   bankLabel: string | null
   weekly: number[] // paid sign-ups per week, oldest first, last 6 weeks
   activity: ActivityItem[]
@@ -39,6 +41,7 @@ const empty: HomeData = {
   earned: 0,
   paidOut: 0,
   owed: 0,
+  requested: 0,
   bankLabel: null,
   weekly: [0, 0, 0, 0, 0, 0],
   activity: [],
@@ -46,11 +49,18 @@ const empty: HomeData = {
 
 const WEEK = 7 * 24 * 3600 * 1000
 
-/** Everything the influencer Home screen shows. Never loads applicants' names or contact details. */
+function studentName(c: unknown): string | null {
+  const row = Array.isArray(c) ? c[0] : c
+  const n = (row as { student_name?: string } | null)?.student_name
+  return n ? String(n) : null
+}
+
+/** Everything the influencer Home screen shows. Applicants' names only, never their contact details. */
 export function useHome() {
   const [data, setData] = useState<HomeData>(empty)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [tick, setTick] = useState(0)
 
   useEffect(() => {
     let alive = true
@@ -81,12 +91,14 @@ export function useHome() {
             .order('created_at', { ascending: true }),
           supabase
             .from('conversions')
-            .select('id, registered_at, payment_status')
+            .select('id, registered_at, payment_status, student_name')
             .eq('influencer_id', inf.id)
             .order('registered_at', { ascending: false }),
           supabase
             .from('payments')
-            .select('id, commission_earned, payment_date, status')
+            .select(
+              'id, commission_earned, payment_date, status, conversions ( student_name )'
+            )
             .eq('influencer_id', inf.id)
             .order('payment_date', { ascending: false }),
           supabase
@@ -108,6 +120,9 @@ export function useHome() {
         const payoutRows = (payouts.data ?? []).filter(
           (p) => p.status === 'paid'
         )
+        const requested = (payouts.data ?? [])
+          .filter((p) => p.status === 'pending')
+          .reduce((s, p) => s + (p.amount ?? 0), 0)
         const setting = (k: string) =>
           settings.data?.find((s) => s.key === k)?.value ?? ''
 
@@ -135,21 +150,24 @@ export function useHome() {
             kind: 'paid' as const,
             at: p.payment_date,
             amount: p.commission_earned ?? null,
+            name: studentName(p.conversions),
           })),
           ...convRows
-            .filter((c) => c.payment_status !== 'paid')
+            .filter((c) => c.payment_status === 'pending')
             .slice(0, 6)
             .map((c) => ({
               id: 'c' + c.id,
               kind: 'applied' as const,
               at: c.registered_at,
               amount: null,
+              name: c.student_name ?? null,
             })),
           ...payoutRows.slice(0, 3).map((p) => ({
             id: 'o' + p.id,
             kind: 'payout' as const,
             at: p.payout_date,
             amount: p.amount ?? null,
+            name: null,
           })),
         ]
           .filter((a) => a.at)
@@ -182,7 +200,8 @@ export function useHome() {
           paid: payRows.length,
           earned,
           paidOut,
-          owed: Math.max(0, earned - paidOut),
+          owed: Math.max(0, earned - paidOut - requested),
+          requested,
           bankLabel,
           weekly,
           activity,
@@ -197,7 +216,7 @@ export function useHome() {
     return () => {
       alive = false
     }
-  }, [])
+  }, [tick])
 
-  return { data, loading, error }
+  return { data, loading, error, reload: () => setTick((t) => t + 1) }
 }

@@ -110,7 +110,7 @@ export function useEarnings() {
       if (!influencer) return
 
       channel = supabase
-        .channel('earnings-realtime')
+        .channel(`earnings-realtime-${Math.random().toString(36).slice(2)}`)
         .on(
           'postgres_changes',
           {

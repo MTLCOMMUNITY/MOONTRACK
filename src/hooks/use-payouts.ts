@@ -72,7 +72,7 @@ export function usePayouts() {
       if (!influencer) return
 
       channel = supabase
-        .channel('payouts-realtime')
+        .channel(`payouts-realtime-${Math.random().toString(36).slice(2)}`)
         .on(
           'postgres_changes',
           {
