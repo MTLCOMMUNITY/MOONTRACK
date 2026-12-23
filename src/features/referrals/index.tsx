@@ -4,7 +4,7 @@ import { useReferrals, type ReferralLink } from '@/hooks/use-referrals'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
-import { EmptyState, PageHeading, Panel } from '@/components/mt'
+import { EmptyState, PageHeading, Panel, StatTile } from '@/components/mt'
 
 const LINK_BASE = 'https://moontechlife.com/scholarship?ref='
 
@@ -108,22 +108,26 @@ function LinkCard({ link }: { link: ReferralLink }) {
           within 30 days is counted for you.
         </p>
       </div>
-      <div className='flex flex-col gap-2 rounded-3xl bg-cream p-5 md:p-7 lg:col-span-2'>
-        <span className='text-sm font-medium text-[#6b4e1f]'>Link clicks</span>
-        <span className='text-4xl font-extrabold tracking-tight md:text-5xl'>
-          {link.click_count.toLocaleString('en-NG')}
-        </span>
-        <span className='text-sm text-[#4a5060]'>
-          People who opened your link
-        </span>
-        <div className='my-3 h-px bg-[#e8d9ae]' />
-        <div className='flex items-center justify-between gap-3 text-sm'>
-          <span className='text-[#4a5060]'>Sign-ups</span>
-          <span className='font-bold'>{signups.toLocaleString('en-NG')}</span>
-        </div>
-        <div className='flex items-center justify-between gap-3 text-sm'>
-          <span className='text-[#4a5060]'>From click to sign-up</span>
-          <span className='font-bold'>{rate}</span>
+      <div className='grid grid-cols-2 gap-3 lg:col-span-2 lg:grid-cols-1 lg:gap-4'>
+        <StatTile
+          tone='sky'
+          label='Link clicks'
+          value={link.click_count.toLocaleString('en-NG')}
+          note='People who opened your link'
+        />
+        <StatTile
+          tone='cream'
+          label='Sign-ups'
+          value={signups.toLocaleString('en-NG')}
+          note='Applied or paid through your link'
+        />
+        <div className='col-span-2 lg:col-span-1'>
+          <StatTile
+            tone='peach'
+            label='From click to sign-up'
+            value={rate}
+            note='Out of every 100 clicks'
+          />
         </div>
       </div>
     </section>
