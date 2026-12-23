@@ -19,6 +19,16 @@ interface SupabaseContextType {
 if (typeof window !== 'undefined') {
   const hash = window.location.hash
   const search = window.location.search
+  // Remember whether this is a new partner (invite) or a password reset,
+  // so the set-password page can greet them the right way.
+  try {
+    if (hash.includes('type=invite') || search.includes('type=invite'))
+      sessionStorage.setItem('mt-auth-flow', 'invite')
+    else if (hash.includes('type=recovery') || search.includes('type=recovery'))
+      sessionStorage.setItem('mt-auth-flow', 'recovery')
+  } catch {
+    // storage blocked: the page falls back to the reset wording
+  }
   if (
     (hash.includes('type=invite') ||
       hash.includes('type=recovery') ||

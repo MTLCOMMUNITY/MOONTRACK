@@ -1,24 +1,26 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { Check, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { AuthLayout } from '../auth-layout'
+import { PasswordInput } from '@/components/password-input'
+import { AuthSplit } from '../components/auth-split'
 
 export function UpdatePassword() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
+  const [isInvite] = useState(() => {
+    try {
+      return sessionStorage.getItem('mt-auth-flow') === 'invite'
+    } catch {
+      return false
+    }
+  })
 
   async function handleUpdate(e: React.FormEvent) {
     e.preventDefault()
@@ -54,7 +56,14 @@ export function UpdatePassword() {
 
       if (error) throw error
 
-      toast.success('Password updated successfully! Welcome to MoonTrack.')
+      try {
+        sessionStorage.removeItem('mt-auth-flow')
+      } catch {
+        // ignore
+      }
+      toast.success(
+        isInvite ? 'Welcome to MoonTrack!' : 'Your new password is saved.'
+      )
       navigate({ to: '/' })
     } catch (err) {
       const error = err as Error
@@ -64,48 +73,121 @@ export function UpdatePassword() {
     }
   }
 
+  const rules = [
+    { ok: password.length >= 8, label: 'At least 8 characters' },
+    { ok: /[A-Z]/.test(password), label: 'One capital letter' },
+    { ok: /[a-z]/.test(password), label: 'One small letter' },
+    {
+      ok: /[!@#$%^&*(),.?":{}|<>\\[\]\\/`~_+\-=]/.test(password),
+      label: 'One symbol (like #)',
+    },
+  ]
+  const field =
+    '[&_input]:h-13 [&_input]:rounded-2xl [&_input]:bg-white [&_input]:px-4 [&_input]:text-base'
+
   return (
-    <AuthLayout>
-      <Card className='mx-auto w-full max-w-md'>
-        <CardHeader className='space-y-1 text-center'>
-          <CardTitle className='text-2xl font-bold tracking-tight'>
-            Update Password
-          </CardTitle>
-          <CardDescription>
-            Please set a secure password. It must be at least 8 characters, with
-            uppercase, lowercase, and a symbol.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleUpdate} className='space-y-4'>
-            <div className='space-y-2'>
-              <Label htmlFor='password'>New Password</Label>
-              <Input
-                id='password'
-                type='password'
-                placeholder='••••••••'
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-            <div className='space-y-2'>
-              <Label htmlFor='confirm-password'>Confirm Password</Label>
-              <Input
-                id='confirm-password'
-                type='password'
-                placeholder='••••••••'
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-              />
-            </div>
-            <Button type='submit' className='w-full' disabled={loading}>
-              {loading ? 'Updating...' : 'Update Password'}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-    </AuthLayout>
+    <AuthSplit
+      badge={isInvite ? "You're in" : 'Almost there'}
+      title={
+        isInvite ? (
+          <>
+            Welcome to the
+            <br />
+            MoonTech Life
+            <br />
+            community.
+          </>
+        ) : (
+          <>
+            New password,
+            <br />
+            same you.
+          </>
+        )
+      }
+      text={
+        isInvite
+          ? 'You are now a MoonTrack partner. Every person you bring in starts their tech journey with us, and you earn when they join.'
+          : 'Choose a new password and you will be back to your link, earnings and payouts.'
+      }
+      image={
+        isInvite ? '/images/auth-welcome.webp' : '/images/auth-forgot.webp'
+      }
+      imageAlt={
+        isInvite
+          ? 'A group of young creators welcoming a new member with a high five'
+          : 'A young man scratching his head, trying to remember his password'
+      }
+    >
+      <div className='flex flex-col gap-2'>
+        <h2 className='text-3xl font-extrabold tracking-tight lg:text-4xl'>
+          {isInvite ? 'Create your password' : 'Choose a new password'}
+        </h2>
+        <p className='text-base text-muted-foreground'>
+          {isInvite
+            ? 'One last step to set up your account.'
+            : 'You will use it the next time you sign in.'}
+        </p>
+      </div>
+      <form onSubmit={handleUpdate} className='grid gap-5'>
+        <div className='grid gap-2'>
+          <Label htmlFor='password'>
+            {isInvite ? 'Password' : 'New password'}
+          </Label>
+          <PasswordInput
+            id='password'
+            className={field}
+            autoComplete='new-password'
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          <ul className='grid grid-cols-2 gap-x-4 gap-y-1.5 pt-1 text-sm'>
+            {rules.map((r) => (
+              <li
+                key={r.label}
+                className={cn(
+                  'flex items-center gap-2',
+                  r.ok ? 'text-[#1f6b3a]' : 'text-muted-foreground'
+                )}
+              >
+                <span
+                  className={cn(
+                    'flex size-4 flex-none items-center justify-center rounded-full',
+                    r.ok ? 'bg-mint' : 'bg-muted'
+                  )}
+                >
+                  {r.ok && <Check size={11} strokeWidth={3} />}
+                </span>
+                {r.label}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className='grid gap-2'>
+          <Label htmlFor='confirm-password'>Type it again</Label>
+          <PasswordInput
+            id='confirm-password'
+            className={field}
+            autoComplete='new-password'
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+          />
+        </div>
+        <Button
+          type='submit'
+          className='mt-2 h-13 rounded-2xl text-base font-bold'
+          disabled={loading}
+        >
+          {loading && <Loader2 className='animate-spin' />}
+          {loading
+            ? 'Saving…'
+            : isInvite
+              ? 'Create my account'
+              : 'Save new password'}
+        </Button>
+      </form>
+    </AuthSplit>
   )
 }
