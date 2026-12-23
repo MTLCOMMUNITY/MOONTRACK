@@ -22,16 +22,6 @@
     overflow: unset !important;
   }
 
-  /* Keep autofilled fields white (browsers paint them blue) */
-  input:-webkit-autofill,
-  input:-webkit-autofill:hover,
-  input:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
-    -webkit-text-fill-color: #111624;
-    caret-color: #111624;
-    transition: background-color 9999s ease-out 0s;
-  }
-
   /* Cursor pointer for buttons */
   button:not(:disabled),
   [role='button']:not(:disabled) {
@@ -94,4 +84,21 @@
   to {
     height: 0;
   }
+}
+
+/* Keep autofilled fields white (browsers paint them blue). Outside the layers and !important so it beats
+   the input's own shadow utility; the focus ring becomes an outline on autofilled fields. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:autofill {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  -webkit-text-fill-color: #111624 !important;
+  caret-color: #111624;
+  transition: background-color 9999s ease-out 0s;
+}
+input:-webkit-autofill:focus-visible {
+  outline: 3px solid color-mix(in srgb, #9b7641 45%, transparent);
+  outline-offset: 0;
 }
