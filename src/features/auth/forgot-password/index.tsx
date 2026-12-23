@@ -3,17 +3,10 @@ import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
-import { Loader2, Mail } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import {
   Form,
   FormControl,
@@ -23,7 +16,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { AuthLayout } from '../auth-layout'
+import { AuthSplit } from '../components/auth-split'
 
 const formSchema = z.object({
   email: z.email({
@@ -99,81 +92,85 @@ export function ForgotPassword() {
   }
 
   return (
-    <AuthLayout>
-      <Card className='p-6'>
-        <CardHeader className='space-y-1'>
-          <CardTitle className='text-2xl font-semibold tracking-tight'>
-            Forgot Password
-          </CardTitle>
-          <CardDescription>
-            Enter your email address and we will send you a link to reset your
-            password.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isSuccess ? (
-            <div className='flex flex-col space-y-4'>
-              <div className='rounded-md bg-green-50 p-4 text-sm text-green-700 dark:bg-green-500/10 dark:text-green-400'>
-                Check your email for a link to reset your password. If it
-                doesn't appear within a few minutes, check your spam folder.
-              </div>
-              <Button asChild variant='outline' className='w-full'>
-                <Link to='/sign-in'>Return to sign in</Link>
-              </Button>
-            </div>
-          ) : (
-            <Form {...form}>
-              <form
-                onSubmit={form.handleSubmit(onSubmit)}
-                className='grid gap-4'
+    <AuthSplit
+      badge='It happens to all of us'
+      title={
+        <>
+          Forgot your password?
+          <br />
+          Let's get you back in.
+        </>
+      }
+      text="Tell us the email you use for MoonTrack and we'll send you a link to choose a new password."
+      image='/images/auth-forgot.webp'
+      imageAlt='A young man scratching his head, trying to remember his password'
+    >
+      <div className='flex flex-col gap-2'>
+        <h2 className='text-3xl font-extrabold tracking-tight lg:text-4xl'>
+          {isSuccess ? 'Check your email' : 'Reset your password'}
+        </h2>
+        <p className='text-base text-muted-foreground'>
+          {isSuccess
+            ? 'If that email has a MoonTrack account, a reset link is on its way.'
+            : "Enter your email and we'll send you a reset link."}
+        </p>
+      </div>
+      {isSuccess ? (
+        <div className='flex flex-col gap-5'>
+          <div className='rounded-2xl bg-mint px-5 py-4 text-sm leading-relaxed text-[#1f6b3a]'>
+            Open the link in the email to choose a new password. If it doesn't
+            arrive in a few minutes, check your spam or promotions folder.
+          </div>
+          <Link
+            to='/sign-in'
+            className='self-start text-sm font-bold text-gold underline-offset-4 hover:underline'
+          >
+            Back to sign in
+          </Link>
+        </div>
+      ) : (
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className='grid gap-5'>
+            <FormField
+              control={form.control}
+              name='email'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input
+                      type='email'
+                      placeholder='you@example.com'
+                      autoComplete='email'
+                      className='h-13 rounded-2xl bg-white px-4 text-base'
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <Button
+              className='mt-2 h-13 rounded-2xl text-base font-bold'
+              disabled={isLoading || lockoutTime !== null}
+            >
+              {isLoading && <Loader2 className='animate-spin' />}
+              {lockoutTime !== null
+                ? `Please wait ${lockoutTime}s`
+                : 'Send reset link'}
+            </Button>
+            <p className='text-sm text-muted-foreground'>
+              Remembered it?{' '}
+              <Link
+                to='/sign-in'
+                className='font-semibold text-gold hover:underline'
               >
-                <FormField
-                  control={form.control}
-                  name='email'
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email</FormLabel>
-                      <FormControl>
-                        <Input
-                          type='email'
-                          placeholder='you@example.com'
-                          autoComplete='email'
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <Button
-                  className='mt-2 w-full'
-                  disabled={isLoading || lockoutTime !== null}
-                >
-                  {isLoading ? (
-                    <Loader2 className='mr-2 h-4 w-4 animate-spin' />
-                  ) : (
-                    <Mail className='mr-2 h-4 w-4' />
-                  )}
-                  {lockoutTime !== null
-                    ? `Locked (${lockoutTime}s)`
-                    : 'Send reset link'}
-                </Button>
-
-                <div className='mt-4 text-center text-sm'>
-                  Remember your password?{' '}
-                  <Link
-                    to='/sign-in'
-                    className='font-medium text-gold hover:underline'
-                  >
-                    Sign in
-                  </Link>
-                </div>
-              </form>
-            </Form>
-          )}
-        </CardContent>
-      </Card>
-    </AuthLayout>
+                Sign in
+              </Link>
+            </p>
+          </form>
+        </Form>
+      )}
+    </AuthSplit>
   )
 }
