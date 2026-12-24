@@ -71,7 +71,7 @@ export function UserAuthForm({
 
     setIsLoading(true)
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data: signedIn, error } = await supabase.auth.signInWithPassword({
         email: data.email,
         password: data.password,
       })
@@ -91,6 +91,16 @@ export function UserAuthForm({
       }
 
       setFailedAttempts(0)
+
+      // A partner who confirmed their email but never finished setting up
+      // gets their account and link created now.
+      const meta = signedIn.user?.user_metadata
+      if (meta?.accept_terms) {
+        await supabase.rpc('claim_partner_account', {
+          p_full_name: meta.full_name ?? '',
+          p_accept_terms: true,
+        })
+      }
 
       // Success — navigate to dashboard (or redirectTo if provided)
       const targetPath = redirectTo || '/dashboard'
