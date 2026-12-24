@@ -16,6 +16,7 @@ import {
   IconBuildingBank,
   IconAdjustments,
   IconReport,
+  IconHistory,
 } from '@tabler/icons-react'
 import { type SidebarData } from '../types'
 
@@ -76,6 +77,11 @@ export const adminNavGroups = [
         title: 'Payments',
         url: '/optcontrol/payments',
         icon: IconCash,
+      },
+      {
+        title: 'Past programs',
+        url: '/optcontrol/past-programs',
+        icon: IconHistory,
       },
       {
         title: 'Payouts',

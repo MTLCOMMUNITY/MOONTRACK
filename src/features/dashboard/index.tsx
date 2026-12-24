@@ -1,12 +1,24 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { IconCheck, IconCreditCard, IconFileText } from '@tabler/icons-react'
+import {
+  IconCheck,
+  IconChevronDown,
+  IconCreditCard,
+  IconFileText,
+} from '@tabler/icons-react'
 import QRCode from 'qrcode'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { type ActivityItem, useHome } from '@/hooks/use-home'
+import { usePastPrograms } from '@/hooks/use-past-programs'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
@@ -34,6 +46,7 @@ export function Dashboard() {
   const currentUser = useCurrentUser()
   const navigate = useNavigate()
   const { data, loading, reload } = useHome()
+  const { programs: pastPrograms, hasPast } = usePastPrograms()
   const [copied, setCopied] = useState(false)
   const [requesting, setRequesting] = useState(false)
 
@@ -96,11 +109,42 @@ export function Dashboard() {
       <Main className='flex flex-col gap-6 px-4 py-6 md:px-10 md:py-10'>
         {/* Heading */}
         <header className='flex flex-col gap-3'>
-          {data.campaign && (
-            <span className='w-fit rounded-full bg-lavender px-3 py-1 text-xs font-semibold text-[#4b2e83]'>
-              {data.campaign}
-            </span>
-          )}
+          {data.campaign &&
+            (hasPast ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger className='flex w-fit items-center gap-1 rounded-full bg-lavender px-3 py-1 text-xs font-semibold text-[#4b2e83] outline-none focus-visible:ring-2 focus-visible:ring-gold'>
+                  {data.campaign}
+                  <IconChevronDown size={14} />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align='start'
+                  className='rounded-2xl p-1.5'
+                >
+                  <DropdownMenuItem className='rounded-xl font-semibold'>
+                    {data.campaign}
+                    <span className='ml-auto pl-3 text-xs text-muted-foreground'>
+                      Now
+                    </span>
+                  </DropdownMenuItem>
+                  {pastPrograms.map((p) => (
+                    <DropdownMenuItem
+                      key={p.program}
+                      className='rounded-xl'
+                      onSelect={() => navigate({ to: '/history' })}
+                    >
+                      {p.name}
+                      <span className='ml-auto pl-3 text-xs text-muted-foreground'>
+                        Past
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <span className='w-fit rounded-full bg-lavender px-3 py-1 text-xs font-semibold text-[#4b2e83]'>
+                {data.campaign}
+              </span>
+            ))}
           <h1 className='text-3xl font-extrabold tracking-tight md:text-4xl'>
             {greeting()}
             {data.firstName ? `, ${data.firstName}` : ''}

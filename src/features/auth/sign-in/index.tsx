@@ -1,4 +1,4 @@
-import { useSearch } from '@tanstack/react-router'
+import { Link, useSearch } from '@tanstack/react-router'
 import { UserAuthForm } from './components/user-auth-form'
 
 export function SignIn() {
@@ -66,8 +66,14 @@ export function SignIn() {
           </div>
           <UserAuthForm redirectTo={redirect} />
           <div className='rounded-2xl bg-muted px-5 py-4 text-sm leading-relaxed text-[#4a5060]'>
-            <b className='text-foreground'>New partner?</b> Accounts are by
-            invite only. Your invite comes from the MTL team by email.
+            <b className='text-foreground'>New partner?</b>{' '}
+            <Link
+              to='/sign-up'
+              className='font-semibold text-gold underline-offset-4 hover:underline'
+            >
+              Create your account
+            </Link>{' '}
+            and get your link in a minute.
           </div>
           <p className='text-sm text-muted-foreground'>
             Need help? Email{' '}

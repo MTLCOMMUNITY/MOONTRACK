@@ -21,6 +21,7 @@ import { Route as errors404RouteImport } from './routes/(errors)/404'
 import { Route as errors403RouteImport } from './routes/(errors)/403'
 import { Route as errors401RouteImport } from './routes/(errors)/401'
 import { Route as authUpdatePasswordRouteImport } from './routes/(auth)/update-password'
+import { Route as authSignUpRouteImport } from './routes/(auth)/sign-up'
 import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
 import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
@@ -29,6 +30,7 @@ import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedReferralsIndexRouteImport } from './routes/_authenticated/referrals/index'
 import { Route as AuthenticatedPayoutsIndexRouteImport } from './routes/_authenticated/payouts/index'
 import { Route as AuthenticatedOptcontrolIndexRouteImport } from './routes/_authenticated/optcontrol/index'
+import { Route as AuthenticatedHistoryIndexRouteImport } from './routes/_authenticated/history/index'
 import { Route as AuthenticatedEarningsIndexRouteImport } from './routes/_authenticated/earnings/index'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard/index'
 import { Route as AuthenticatedBankIndexRouteImport } from './routes/_authenticated/bank/index'
@@ -39,6 +41,7 @@ import { Route as AuthenticatedOptcontrolSettingsRouteImport } from './routes/_a
 import { Route as AuthenticatedOptcontrolReportsRouteImport } from './routes/_authenticated/optcontrol/reports'
 import { Route as AuthenticatedOptcontrolPayoutsRouteImport } from './routes/_authenticated/optcontrol/payouts'
 import { Route as AuthenticatedOptcontrolPaymentsRouteImport } from './routes/_authenticated/optcontrol/payments'
+import { Route as AuthenticatedOptcontrolPastProgramsRouteImport } from './routes/_authenticated/optcontrol/past-programs'
 import { Route as AuthenticatedOptcontrolInfluencersRouteImport } from './routes/_authenticated/optcontrol/influencers'
 import { Route as AuthenticatedOptcontrolConversionsRouteImport } from './routes/_authenticated/optcontrol/conversions'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
@@ -103,6 +106,11 @@ const authUpdatePasswordRoute = authUpdatePasswordRouteImport.update({
   path: '/update-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const authSignUpRoute = authSignUpRouteImport.update({
+  id: '/(auth)/sign-up',
+  path: '/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const authSignInRoute = authSignInRouteImport.update({
   id: '/(auth)/sign-in',
   path: '/sign-in',
@@ -148,6 +156,12 @@ const AuthenticatedOptcontrolIndexRoute =
     id: '/',
     path: '/',
     getParentRoute: () => AuthenticatedOptcontrolRouteRoute,
+  } as any)
+const AuthenticatedHistoryIndexRoute =
+  AuthenticatedHistoryIndexRouteImport.update({
+    id: '/history/',
+    path: '/history/',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedEarningsIndexRoute =
   AuthenticatedEarningsIndexRouteImport.update({
@@ -208,6 +222,12 @@ const AuthenticatedOptcontrolPaymentsRoute =
     path: '/payments',
     getParentRoute: () => AuthenticatedOptcontrolRouteRoute,
   } as any)
+const AuthenticatedOptcontrolPastProgramsRoute =
+  AuthenticatedOptcontrolPastProgramsRouteImport.update({
+    id: '/past-programs',
+    path: '/past-programs',
+    getParentRoute: () => AuthenticatedOptcontrolRouteRoute,
+  } as any)
 const AuthenticatedOptcontrolInfluencersRoute =
   AuthenticatedOptcontrolInfluencersRouteImport.update({
     id: '/influencers',
@@ -241,6 +261,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/forgot-password': typeof authForgotPasswordRoute
   '/sign-in': typeof authSignInRoute
+  '/sign-up': typeof authSignUpRoute
   '/update-password': typeof authUpdatePasswordRoute
   '/401': typeof errors401Route
   '/403': typeof errors403Route
@@ -253,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/optcontrol/conversions': typeof AuthenticatedOptcontrolConversionsRoute
   '/optcontrol/influencers': typeof AuthenticatedOptcontrolInfluencersRoute
+  '/optcontrol/past-programs': typeof AuthenticatedOptcontrolPastProgramsRoute
   '/optcontrol/payments': typeof AuthenticatedOptcontrolPaymentsRoute
   '/optcontrol/payouts': typeof AuthenticatedOptcontrolPayoutsRoute
   '/optcontrol/reports': typeof AuthenticatedOptcontrolReportsRoute
@@ -263,6 +285,7 @@ export interface FileRoutesByFullPath {
   '/bank/': typeof AuthenticatedBankIndexRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/earnings/': typeof AuthenticatedEarningsIndexRoute
+  '/history/': typeof AuthenticatedHistoryIndexRoute
   '/optcontrol/': typeof AuthenticatedOptcontrolIndexRoute
   '/payouts/': typeof AuthenticatedPayoutsIndexRoute
   '/referrals/': typeof AuthenticatedReferralsIndexRoute
@@ -273,6 +296,7 @@ export interface FileRoutesByTo {
   '/checkout': typeof CheckoutRoute
   '/forgot-password': typeof authForgotPasswordRoute
   '/sign-in': typeof authSignInRoute
+  '/sign-up': typeof authSignUpRoute
   '/update-password': typeof authUpdatePasswordRoute
   '/401': typeof errors401Route
   '/403': typeof errors403Route
@@ -286,6 +310,7 @@ export interface FileRoutesByTo {
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/optcontrol/conversions': typeof AuthenticatedOptcontrolConversionsRoute
   '/optcontrol/influencers': typeof AuthenticatedOptcontrolInfluencersRoute
+  '/optcontrol/past-programs': typeof AuthenticatedOptcontrolPastProgramsRoute
   '/optcontrol/payments': typeof AuthenticatedOptcontrolPaymentsRoute
   '/optcontrol/payouts': typeof AuthenticatedOptcontrolPayoutsRoute
   '/optcontrol/reports': typeof AuthenticatedOptcontrolReportsRoute
@@ -296,6 +321,7 @@ export interface FileRoutesByTo {
   '/bank': typeof AuthenticatedBankIndexRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/earnings': typeof AuthenticatedEarningsIndexRoute
+  '/history': typeof AuthenticatedHistoryIndexRoute
   '/optcontrol': typeof AuthenticatedOptcontrolIndexRoute
   '/payouts': typeof AuthenticatedPayoutsIndexRoute
   '/referrals': typeof AuthenticatedReferralsIndexRoute
@@ -310,6 +336,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
   '/(auth)/sign-in': typeof authSignInRoute
+  '/(auth)/sign-up': typeof authSignUpRoute
   '/(auth)/update-password': typeof authUpdatePasswordRoute
   '/(errors)/401': typeof errors401Route
   '/(errors)/403': typeof errors403Route
@@ -323,6 +350,7 @@ export interface FileRoutesById {
   '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/_authenticated/optcontrol/conversions': typeof AuthenticatedOptcontrolConversionsRoute
   '/_authenticated/optcontrol/influencers': typeof AuthenticatedOptcontrolInfluencersRoute
+  '/_authenticated/optcontrol/past-programs': typeof AuthenticatedOptcontrolPastProgramsRoute
   '/_authenticated/optcontrol/payments': typeof AuthenticatedOptcontrolPaymentsRoute
   '/_authenticated/optcontrol/payouts': typeof AuthenticatedOptcontrolPayoutsRoute
   '/_authenticated/optcontrol/reports': typeof AuthenticatedOptcontrolReportsRoute
@@ -333,6 +361,7 @@ export interface FileRoutesById {
   '/_authenticated/bank/': typeof AuthenticatedBankIndexRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/_authenticated/earnings/': typeof AuthenticatedEarningsIndexRoute
+  '/_authenticated/history/': typeof AuthenticatedHistoryIndexRoute
   '/_authenticated/optcontrol/': typeof AuthenticatedOptcontrolIndexRoute
   '/_authenticated/payouts/': typeof AuthenticatedPayoutsIndexRoute
   '/_authenticated/referrals/': typeof AuthenticatedReferralsIndexRoute
@@ -348,6 +377,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/forgot-password'
     | '/sign-in'
+    | '/sign-up'
     | '/update-password'
     | '/401'
     | '/403'
@@ -360,6 +390,7 @@ export interface FileRouteTypes {
     | '/errors/$error'
     | '/optcontrol/conversions'
     | '/optcontrol/influencers'
+    | '/optcontrol/past-programs'
     | '/optcontrol/payments'
     | '/optcontrol/payouts'
     | '/optcontrol/reports'
@@ -370,6 +401,7 @@ export interface FileRouteTypes {
     | '/bank/'
     | '/dashboard/'
     | '/earnings/'
+    | '/history/'
     | '/optcontrol/'
     | '/payouts/'
     | '/referrals/'
@@ -380,6 +412,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/forgot-password'
     | '/sign-in'
+    | '/sign-up'
     | '/update-password'
     | '/401'
     | '/403'
@@ -393,6 +426,7 @@ export interface FileRouteTypes {
     | '/errors/$error'
     | '/optcontrol/conversions'
     | '/optcontrol/influencers'
+    | '/optcontrol/past-programs'
     | '/optcontrol/payments'
     | '/optcontrol/payouts'
     | '/optcontrol/reports'
@@ -403,6 +437,7 @@ export interface FileRouteTypes {
     | '/bank'
     | '/dashboard'
     | '/earnings'
+    | '/history'
     | '/optcontrol'
     | '/payouts'
     | '/referrals'
@@ -416,6 +451,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/(auth)/forgot-password'
     | '/(auth)/sign-in'
+    | '/(auth)/sign-up'
     | '/(auth)/update-password'
     | '/(errors)/401'
     | '/(errors)/403'
@@ -429,6 +465,7 @@ export interface FileRouteTypes {
     | '/_authenticated/errors/$error'
     | '/_authenticated/optcontrol/conversions'
     | '/_authenticated/optcontrol/influencers'
+    | '/_authenticated/optcontrol/past-programs'
     | '/_authenticated/optcontrol/payments'
     | '/_authenticated/optcontrol/payouts'
     | '/_authenticated/optcontrol/reports'
@@ -439,6 +476,7 @@ export interface FileRouteTypes {
     | '/_authenticated/bank/'
     | '/_authenticated/dashboard/'
     | '/_authenticated/earnings/'
+    | '/_authenticated/history/'
     | '/_authenticated/optcontrol/'
     | '/_authenticated/payouts/'
     | '/_authenticated/referrals/'
@@ -451,6 +489,7 @@ export interface RootRouteChildren {
   CheckoutRoute: typeof CheckoutRoute
   authForgotPasswordRoute: typeof authForgotPasswordRoute
   authSignInRoute: typeof authSignInRoute
+  authSignUpRoute: typeof authSignUpRoute
   authUpdatePasswordRoute: typeof authUpdatePasswordRoute
   errors401Route: typeof errors401Route
   errors403Route: typeof errors403Route
@@ -547,6 +586,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authUpdatePasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(auth)/sign-up': {
+      id: '/(auth)/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof authSignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/(auth)/sign-in': {
       id: '/(auth)/sign-in'
       path: '/sign-in'
@@ -602,6 +648,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/optcontrol/'
       preLoaderRoute: typeof AuthenticatedOptcontrolIndexRouteImport
       parentRoute: typeof AuthenticatedOptcontrolRouteRoute
+    }
+    '/_authenticated/history/': {
+      id: '/_authenticated/history/'
+      path: '/history'
+      fullPath: '/history/'
+      preLoaderRoute: typeof AuthenticatedHistoryIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/earnings/': {
       id: '/_authenticated/earnings/'
@@ -673,6 +726,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOptcontrolPaymentsRouteImport
       parentRoute: typeof AuthenticatedOptcontrolRouteRoute
     }
+    '/_authenticated/optcontrol/past-programs': {
+      id: '/_authenticated/optcontrol/past-programs'
+      path: '/past-programs'
+      fullPath: '/optcontrol/past-programs'
+      preLoaderRoute: typeof AuthenticatedOptcontrolPastProgramsRouteImport
+      parentRoute: typeof AuthenticatedOptcontrolRouteRoute
+    }
     '/_authenticated/optcontrol/influencers': {
       id: '/_authenticated/optcontrol/influencers'
       path: '/influencers'
@@ -708,6 +768,7 @@ interface AuthenticatedOptcontrolRouteRouteChildren {
   AuthenticatedOptcontrolReferralsRouteRoute: typeof AuthenticatedOptcontrolReferralsRouteRoute
   AuthenticatedOptcontrolConversionsRoute: typeof AuthenticatedOptcontrolConversionsRoute
   AuthenticatedOptcontrolInfluencersRoute: typeof AuthenticatedOptcontrolInfluencersRoute
+  AuthenticatedOptcontrolPastProgramsRoute: typeof AuthenticatedOptcontrolPastProgramsRoute
   AuthenticatedOptcontrolPaymentsRoute: typeof AuthenticatedOptcontrolPaymentsRoute
   AuthenticatedOptcontrolPayoutsRoute: typeof AuthenticatedOptcontrolPayoutsRoute
   AuthenticatedOptcontrolReportsRoute: typeof AuthenticatedOptcontrolReportsRoute
@@ -723,6 +784,8 @@ const AuthenticatedOptcontrolRouteRouteChildren: AuthenticatedOptcontrolRouteRou
       AuthenticatedOptcontrolConversionsRoute,
     AuthenticatedOptcontrolInfluencersRoute:
       AuthenticatedOptcontrolInfluencersRoute,
+    AuthenticatedOptcontrolPastProgramsRoute:
+      AuthenticatedOptcontrolPastProgramsRoute,
     AuthenticatedOptcontrolPaymentsRoute: AuthenticatedOptcontrolPaymentsRoute,
     AuthenticatedOptcontrolPayoutsRoute: AuthenticatedOptcontrolPayoutsRoute,
     AuthenticatedOptcontrolReportsRoute: AuthenticatedOptcontrolReportsRoute,
@@ -764,6 +827,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBankIndexRoute: typeof AuthenticatedBankIndexRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
   AuthenticatedEarningsIndexRoute: typeof AuthenticatedEarningsIndexRoute
+  AuthenticatedHistoryIndexRoute: typeof AuthenticatedHistoryIndexRoute
   AuthenticatedPayoutsIndexRoute: typeof AuthenticatedPayoutsIndexRoute
   AuthenticatedReferralsIndexRoute: typeof AuthenticatedReferralsIndexRoute
 }
@@ -777,6 +841,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBankIndexRoute: AuthenticatedBankIndexRoute,
   AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
   AuthenticatedEarningsIndexRoute: AuthenticatedEarningsIndexRoute,
+  AuthenticatedHistoryIndexRoute: AuthenticatedHistoryIndexRoute,
   AuthenticatedPayoutsIndexRoute: AuthenticatedPayoutsIndexRoute,
   AuthenticatedReferralsIndexRoute: AuthenticatedReferralsIndexRoute,
 }
@@ -790,6 +855,7 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutRoute: CheckoutRoute,
   authForgotPasswordRoute: authForgotPasswordRoute,
   authSignInRoute: authSignInRoute,
+  authSignUpRoute: authSignUpRoute,
   authUpdatePasswordRoute: authUpdatePasswordRoute,
   errors401Route: errors401Route,
   errors403Route: errors403Route,

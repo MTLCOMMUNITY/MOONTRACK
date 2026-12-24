@@ -1,5 +1,7 @@
+import { IconHistory } from '@tabler/icons-react'
 import { useLayout } from '@/context/layout-provider'
 import { useCurrentUser } from '@/hooks/use-current-user'
+import { usePastPrograms } from '@/hooks/use-past-programs'
 import {
   Sidebar,
   SidebarContent,
@@ -18,13 +20,23 @@ import { NavUser } from './nav-user'
 export function AppSidebar() {
   const { collapsible, variant } = useLayout()
   const currentUser = useCurrentUser()
+  const { hasPast } = usePastPrograms()
 
   const navGroups =
     currentUser.loading && !currentUser.email
       ? []
       : currentUser.isAdmin
         ? adminNavGroups
-        : sidebarData.navGroups
+        : hasPast
+          ? sidebarData.navGroups.map((g) => ({
+              ...g,
+              items: [
+                ...g.items.slice(0, -1),
+                { title: 'Past programs', url: '/history', icon: IconHistory },
+                ...g.items.slice(-1),
+              ],
+            }))
+          : sidebarData.navGroups
 
   return (
     <Sidebar collapsible={collapsible} variant={variant}>

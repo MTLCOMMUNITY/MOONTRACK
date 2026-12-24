@@ -32,6 +32,7 @@ type Conversion = {
   registered_at: string
   payment_status: string
   influencer_name?: string
+  same_as_partner?: boolean
 }
 
 const STATUS_OPTIONS = ['pending', 'paid', 'failed', 'reversed']
@@ -53,7 +54,7 @@ export function AdminConversions() {
     const { data } = await supabase
       .from('conversions')
       .select(
-        'id, student_name, student_email, ref_code, registered_at, payment_status, influencers(full_name)'
+        'id, student_name, student_email, ref_code, registered_at, payment_status, same_as_partner, influencers(full_name)'
       )
       .order('registered_at', { ascending: false })
 
@@ -73,6 +74,7 @@ export function AdminConversions() {
         registered_at: c.registered_at,
         payment_status: c.payment_status,
         influencer_name: name ?? '—',
+        same_as_partner: Boolean(c.same_as_partner),
       }
     })
     setConversions(rows)
@@ -146,6 +148,11 @@ export function AdminConversions() {
                       <TableRow key={c.id}>
                         <TableCell>
                           <div className='font-medium'>{c.student_name}</div>
+                          {c.same_as_partner && (
+                            <span className='mt-1 inline-flex rounded-full bg-peach px-2 py-0.5 text-[11px] font-semibold text-[#7a4510]'>
+                              Same email as the partner — check before paying
+                            </span>
+                          )}
                           <div className='text-xs text-muted-foreground'>
                             {c.student_email}
                           </div>
