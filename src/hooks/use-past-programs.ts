@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 
 export const PROGRAM_NAMES: Record<string, string> = {
   'ai-web-dev': 'AI Web Development',
+  // more names are added here when a program closes
 }
 
 export type PastPerson = {

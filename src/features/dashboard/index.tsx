@@ -130,7 +130,12 @@ export function Dashboard() {
                     <DropdownMenuItem
                       key={p.program}
                       className='rounded-xl'
-                      onSelect={() => navigate({ to: '/history' })}
+                      onSelect={() =>
+                        navigate({
+                          to: '/history',
+                          search: { program: p.program },
+                        })
+                      }
                     >
                       {p.name}
                       <span className='ml-auto pl-3 text-xs text-muted-foreground'>
