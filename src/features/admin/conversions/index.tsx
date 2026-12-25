@@ -54,12 +54,22 @@ export function AdminConversions() {
     const { data } = await supabase
       .from('conversions')
       .select(
-        'id, student_name, student_email, ref_code, registered_at, payment_status, same_as_partner, influencers(full_name)'
+        'id, student_name, ref_code, registered_at, payment_status, same_as_partner, influencers(full_name)'
       )
       .order('registered_at', { ascending: false })
 
+    // Contact details come from an admins-only function, never from the table directly.
+    const ids = (data ?? []).map((c: { id: string }) => c.id)
+    const { data: contacts } = ids.length
+      ? await supabase.rpc('admin_conversion_contacts', { p_ids: ids })
+      : { data: [] }
+    const emailById = new Map(
+      ((contacts ?? []) as { id: string; student_email: string | null }[]).map(
+        (x) => [x.id, x.student_email ?? ''] as const
+      )
+    )
     const rawConversions = data as unknown as
-      | (Omit<Conversion, 'influencer_name'> & {
+      | (Omit<Conversion, 'influencer_name' | 'student_email'> & {
           influencers: { full_name: string } | { full_name: string }[] | null
         })[]
       | null
@@ -69,7 +79,7 @@ export function AdminConversions() {
       return {
         id: c.id,
         student_name: c.student_name,
-        student_email: c.student_email,
+        student_email: emailById.get(c.id) ?? '',
         ref_code: c.ref_code,
         registered_at: c.registered_at,
         payment_status: c.payment_status,

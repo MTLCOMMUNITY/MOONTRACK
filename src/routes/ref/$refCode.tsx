@@ -23,26 +23,17 @@ function ReferralTracker() {
 
       // The click is counted by the scholarship page itself (it reports it to MoonTrack), so it is not counted here too.
 
-      // Renamed codes keep working: an old code maps to its new one.
-      const { data: alias } = await supabase
-        .from('referral_code_aliases')
-        .select('ref_code')
-        .eq('old_code', normalizedRefCode)
-        .maybeSingle()
-      const code = alias?.ref_code ?? normalizedRefCode
-
-      // Validate ref code
-      const { data: link } = await supabase
-        .from('referral_links')
-        .select('id')
-        .eq('ref_code', code)
-        .eq('is_active', true)
-        .single()
+      // Renamed codes keep working: the database maps an old code to its new one
+      // and only confirms codes that are active (links are not readable directly).
+      const { data: code } = await supabase.rpc('resolve_ref_code', {
+        p_code: normalizedRefCode,
+      })
+      const link = typeof code === 'string' && code.length > 0
 
       if (link) {
-        saveRefCode(code)
+        saveRefCode(code as string)
         // Old /ref/CODE links now lead to the 100 Days Tech Challenge scholarship page with the code attached.
-        window.location.href = `https://www.moontechlife.com/scholarship?ref=${encodeURIComponent(code)}`
+        window.location.href = `https://www.moontechlife.com/scholarship?ref=${encodeURIComponent(code as string)}`
       } else {
         setError(true)
       }

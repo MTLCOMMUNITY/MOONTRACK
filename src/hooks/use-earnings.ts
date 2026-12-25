@@ -10,7 +10,6 @@ export type Payment = {
   transaction_ref: string | null
   conversions: {
     student_name: string
-    student_email: string
   } | null
 }
 
@@ -60,8 +59,7 @@ export function useEarnings() {
           status,
           transaction_ref,
           conversions (
-            student_name,
-            student_email
+            student_name
           )
         `
         )

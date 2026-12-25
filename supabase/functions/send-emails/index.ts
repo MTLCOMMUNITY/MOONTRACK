@@ -22,7 +22,15 @@ Deno.serve(async (req: Request) => {
     // Authentication verification for database webhook
     const authHeader = req.headers.get('Authorization')
     const webhookSecret = Deno.env.get('DB_WEBHOOK_SECRET')
-    if (webhookSecret && authHeader !== `Bearer ${webhookSecret}`) {
+    // Only MoonTrack's own database may call this. The platform has already checked the
+    // token's signature (verify_jwt), so here we require the service role, not the public key.
+    let role = ''
+    try {
+      const part = (authHeader ?? '').replace(/^Bearer\s+/i, '').split('.')[1] ?? ''
+      role = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))).role ?? ''
+    } catch { role = '' }
+    const okSecret = !!webhookSecret && authHeader === `Bearer ${webhookSecret}`
+    if (!okSecret && role !== 'service_role') {
       console.warn('Unauthorized attempt to invoke send-emails webhook')
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,
@@ -74,8 +82,10 @@ Deno.serve(async (req: Request) => {
 
     // ==========================================
     // EMAIL 1: Welcome Email to the Student
+    // (old AI Web Development welcome; scholarship students get their own email from the website)
     // ==========================================
-    await fetch('https://api.resend.com/emails', {
+    const isScholarship = String(payment.tx_ref ?? '').startsWith('SCH-')
+    if (!isScholarship) await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${RESEND_API_KEY}`,
@@ -92,7 +102,23 @@ Deno.serve(async (req: Request) => {
               <h3 style="margin-top: 0;">Payment Receipt</h3>
               <ul style="list-style: none; padding: 0; margin: 0;">
                 <li style="margin-bottom: 8px;"><strong>Amount Paid:</strong> ₦${payment.amount}</li>
-ccv
+                <li style="margin-bottom: 8px;"><strong>Transaction Ref:</strong> <code>${escapeHtml(payment.transaction_ref)}</code></li>
+                <li><strong>Status:</strong> Successful</li>
+              </ul>
+            </div>
+            
+            <div style="margin: 20px 0;">
+              <h3 style="color: #1e40af; margin-top: 0;">Your Next Steps</h3>
+              <p>Thank you for enrolling! Please note that <strong>we do not offer pre-recorded courses—all of our training is conducted via live interactive sessions.</strong></p>
+              <p>Our onboarding team will reach out to you shortly via email/phone with further details, your schedule, and the links to join your upcoming live sessions.</p>
+            </div>
+
+            <div style="margin: 20px 0; background-color: #f0fdf4; border: 1px solid #bbf7d0; padding: 15px; border-radius: 8px;">
+              <h3 style="color: #166534; margin-top: 0; font-size: 1.1em;">Join our Class WhatsApp Group 💬</h3>
+              <p style="margin: 0 0 15px 0; color: #1f2937; line-height: 1.5;">Follow this link to join my WhatsApp group: <a href="https://chat.whatsapp.com/JlvlDrhbhjvGCq4YO1RQCy" style="color: #166534; font-weight: bold; text-decoration: underline;">https://chat.whatsapp.com/JlvlDrhbhjvGCq4YO1RQCy</a></p>
+              <a href="https://chat.whatsapp.com/JlvlDrhbhjvGCq4YO1RQCy" style="display: inline-block; background-color: #25d366; color: white; padding: 10px 18px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 0.95em;">Join WhatsApp Group</a>
+            </div>
+            
             <p>If you have any questions in the meantime, feel free to reply directly to this email.</p>
             <br/>
             <p>Best,<br/>The MoonTech Life Team</p>
@@ -150,3 +176,4 @@ ccv
     return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: { 'Content-Type': 'application/json' } })
   }
 })
+
