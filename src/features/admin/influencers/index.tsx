@@ -174,12 +174,23 @@ export function AdminInfluencers() {
       const { data: conversions, error: convError } = await supabase
         .from('conversions')
         .select(
-          'id, student_name, student_email, registered_at, payment_status, payments(amount)'
+          'id, student_name, registered_at, payment_status, payments(amount)'
         )
         .eq('influencer_id', id)
         .order('registered_at', { ascending: false })
 
       if (convError) throw convError
+
+      // Contact details come from an admins-only function.
+      const convIds = (conversions ?? []).map((c: { id: string }) => c.id)
+      const { data: contacts } = convIds.length
+        ? await supabase.rpc('admin_conversion_contacts', { p_ids: convIds })
+        : { data: [] }
+      const emailById = new Map(
+        (
+          (contacts ?? []) as { id: string; student_email: string | null }[]
+        ).map((x) => [x.id, x.student_email] as const)
+      )
 
       // 3. Fetch earnings from payments table (confirmed only)
       const { data: payments, error: payError } = await supabase
@@ -244,7 +255,7 @@ export function AdminInfluencers() {
           return {
             id: c.id,
             student_name: c.student_name ?? '—',
-            student_email: c.student_email ?? '—',
+            student_email: emailById.get(c.id) ?? '—',
             registered_at: c.registered_at,
             payment_status: c.payment_status,
             amount_paid: paymentsArray[0]?.amount ?? null,
