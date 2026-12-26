@@ -13,6 +13,7 @@ import {
   today,
 } from '@/lib/zero-to-hired'
 import { usePitches } from '@/hooks/use-pitch'
+import { usePreps } from '@/hooks/use-prep'
 import {
   useZthAction,
   useZthList,
@@ -25,6 +26,7 @@ import { EmptyState, StatTile, fmtDate } from '@/components/mt'
 import { CvLine } from '@/features/cv/line'
 import { PitchLine } from '@/features/pitch/line'
 import { PortfolioLine } from '@/features/portfolio/line'
+import { PrepLine } from '@/features/prep/line'
 import { AppliedDialog } from './applied-dialog'
 import { EntryCard } from './entry-card'
 import { EntryDetails } from './entry-details'
@@ -142,6 +144,7 @@ export function Opened({
   const list = useZthList(userId, true, status.state)
   const tracker = useZthTracker(userId, true)
   const pitches = usePitches(userId).data
+  const preps = usePreps(userId).data
   // Newest first, so keep the first one seen for each application.
   const byTracker = pitches
     ? new Map(
@@ -293,10 +296,11 @@ export function Opened({
   return (
     <>
       <Tiles status={status} items={items} loading={!tracker.data} />
-      <div className='grid gap-3 empty:hidden md:grid-cols-2 md:gap-4 xl:grid-cols-3'>
+      <div className='grid gap-3 empty:hidden md:grid-cols-2 md:gap-4'>
         <CvLine userId={userId} />
         <PortfolioLine userId={userId} />
         <PitchLine userId={userId} />
+        <PrepLine userId={userId} />
       </div>
 
       <Tabs
@@ -392,6 +396,7 @@ export function Opened({
               items={items}
               listedIds={new Set(entries.map((e) => e.id))}
               pitches={byTracker}
+              prep={!!preps}
               onSave={saveItem}
               onRemove={remove}
             />

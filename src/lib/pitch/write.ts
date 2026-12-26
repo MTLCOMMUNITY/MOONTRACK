@@ -210,7 +210,7 @@ const tidyRole = (raw: string) =>
     ''
   )
 
-const isPractice = (p: Proof) =>
+export const isPractice = (p: Proof) =>
   /practice|challenge|class|school|course|training|bootcamp|assignment/i.test(
     p.audience
   )

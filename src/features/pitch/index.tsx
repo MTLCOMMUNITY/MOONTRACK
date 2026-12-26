@@ -29,6 +29,7 @@ import {
   usePitchRefresh,
   usePitches,
 } from '@/hooks/use-pitch'
+import { usePreps } from '@/hooks/use-prep'
 import { useZthList, useZthTracker } from '@/hooks/use-zero-to-hired'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -69,7 +70,9 @@ function Editor({
   entry,
   item,
   show,
+  userId,
 }: {
+  userId: string
   saved: SavedPitch
   entry?: Entry
   item?: TrackerItem
@@ -94,7 +97,9 @@ function Editor({
   /** They changed a word in a finished message, so writing again would lose it. */
   const [touched, setTouched] = useState(false)
   const id = useRef(saved.pitch?.id ?? null)
+  const [savedId, setSavedId] = useState(saved.pitch?.id ?? null)
   const refresh = usePitchRefresh()
+  const preps = usePreps(userId).data
   const notes = useMemo(() => checkPitch(pitch, me), [pitch, me])
   const blocked = notes.some((n) => n.level === 'fix')
 
@@ -104,7 +109,10 @@ function Editor({
         p_id: id.current,
         p_data: p,
       })
-      if (!error) id.current = data as string
+      if (!error) {
+        id.current = data as string
+        setSavedId(id.current)
+      }
       return { error }
     },
     () => {}
@@ -255,6 +263,7 @@ function Editor({
         pitch={pitch}
         texts={texts}
         me={me}
+        prepFor={preps ? savedId : null}
         start={show ?? (pitch.for === 'client' ? 'dm' : 'application')}
         onChange={(t: Texts) => {
           setTouched(true)
@@ -403,7 +412,7 @@ function Open({ userId }: { userId: string }) {
         text='It may have been removed. Go back and write a new one.'
       />
     )
-  if (ready) return <Editor {...ready} show={show} />
+  if (ready) return <Editor {...ready} show={show} userId={userId} />
   if (open.isError)
     return (
       <div className='flex flex-col items-center gap-3 py-12 text-center text-sm'>
