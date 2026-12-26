@@ -68,7 +68,7 @@ h2{font-size:24px;line-height:1.25;letter-spacing:-.02em;margin-bottom:18px}
 .fact{background:#fff;border-radius:20px;padding:18px 20px}
 .fact h3{font-size:15px;margin-bottom:4px}
 .fact p{color:#3f444e}
-.cards{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.cards{align-items:start;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
 .card{background:#fff;border-radius:24px;overflow:hidden;display:flex;flex-direction:column}
 .pic{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;background:#fbf1d8}
 .blank{height:64px;aspect-ratio:auto;position:relative;overflow:hidden;background:#fbeec9}
@@ -96,6 +96,7 @@ header.split{grid-template-columns:minmax(0,1fr) 300px}
 .facts.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cards.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
 .cards.one .card.has{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.cards.one .card.has{align-items:stretch}
 .cards.one .card.has .pic{height:100%;min-height:340px;aspect-ratio:auto}
 .cards.one .in{padding:32px}
 .end{padding:36px 40px}
