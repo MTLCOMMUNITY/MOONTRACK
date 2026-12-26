@@ -22,7 +22,7 @@ export function AppSidebar() {
   const { collapsible, variant } = useLayout()
   const currentUser = useCurrentUser()
   const { hasPast } = usePastPrograms()
-  // Null for everyone who was not selected, so their menu does not change.
+  // Null for blocked emails, so their menu does not change.
   const { data: zth } = useZthStatus(currentUser.isAdmin ? '' : currentUser.id)
 
   const baseGroups =
