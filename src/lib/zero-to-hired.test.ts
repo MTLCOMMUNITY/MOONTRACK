@@ -5,9 +5,9 @@ import {
   type TrackerItem,
   addDays,
   filterEntries,
-  groupEntries,
   isDue,
   safeUrl,
+  splitName,
   today,
 } from './zero-to-hired'
 import { parseCsv, parseImport } from './zth-import'
@@ -30,18 +30,19 @@ describe('Zero to Hired list', () => {
   const ids = (e: Entry[]) => e.map((x) => x.id).join('')
 
   it('combines the filters', () => {
-    const f = { track: 'all', beginner: false, kind: 'all' as const }
+    const f = { track: 'all', level: 'all' as const }
     expect(ids(filterEntries(all, f))).toBe('abc')
-    expect(ids(filterEntries(all, { ...f, beginner: true }))).toBe('ac')
-    expect(ids(filterEntries(all, { ...f, kind: 'job' }))).toBe('b')
+    expect(ids(filterEntries(all, { ...f, level: 'beginner' }))).toBe('ac')
+    expect(ids(filterEntries(all, { ...f, level: 'experienced' }))).toBe('b')
     expect(ids(filterEntries(all, { ...f, track: 'cybersecurity' }))).toBe('c')
   })
 
-  it('lists an every-track entry once', () => {
-    expect(groupEntries(all, 'all').map((g) => g.id + ids(g.entries))).toEqual([
-      'everyc',
-      'product-designab',
-    ])
+  it('splits the company from a job title, and leaves platforms alone', () => {
+    expect(splitName({ kind: 'job', name: 'Editor, Reels, Acme' })).toEqual({
+      title: 'Editor, Reels',
+      company: 'Acme',
+    })
+    expect(splitName({ kind: 'place', name: 'A, B' }).company).toBeNull()
   })
 })
 

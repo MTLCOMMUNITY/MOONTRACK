@@ -1,144 +1,91 @@
-import { useId, useState } from 'react'
 import {
+  IconAlertCircle,
   IconBookmark,
   IconBookmarkFilled,
-  IconChevronDown,
-  IconExternalLink,
-  IconFlag,
+  IconCircleCheck,
 } from '@tabler/icons-react'
-import { cn } from '@/lib/utils'
-import { ELIGIBILITY, type Entry, safeUrl } from '@/lib/zero-to-hired'
+import { type Entry, splitName, tracksLabel } from '@/lib/zero-to-hired'
 import { Button } from '@/components/ui/button'
 import { Pill, fmtDate } from '@/components/mt'
 
-function Fact({
-  label,
-  children,
-}: {
-  label: string
-  children: React.ReactNode
-}) {
-  return (
-    <div className='flex flex-col gap-0.5'>
-      <dt className='text-xs font-medium text-muted-foreground'>{label}</dt>
-      <dd className='text-sm leading-relaxed break-words'>{children}</dd>
-    </div>
-  )
-}
-
+/** A short card. Every line has a fixed height, so all cards are the same size. */
 export function EntryCard({
   entry: e,
   saved,
   onSave,
-  onReport,
-  onApply,
+  onDetails,
 }: {
   entry: Entry
   saved?: boolean
   onSave?: () => void
-  onReport?: () => void
-  onApply?: () => void
+  onDetails: () => void
 }) {
-  const [open, setOpen] = useState(false)
-  const detailsId = useId()
+  const { title, company } = splitName(e)
   return (
-    <article className='flex flex-col gap-4 rounded-3xl border bg-white p-5'>
-      <div className='flex flex-col gap-2.5'>
-        <div className='flex flex-wrap gap-1.5'>
-          <Pill tone={e.kind === 'job' ? 'green' : 'sky'}>
-            {e.kind === 'job' ? 'Open now' : 'Takes people regularly'}
-          </Pill>
-          <Pill tone='grey'>
+    <article className='flex min-w-0 flex-col rounded-3xl border bg-white p-5'>
+      <div className='flex h-9 items-center justify-between gap-2'>
+        <div className='flex min-w-0 gap-1.5'>
+          <Pill tone={e.level === 'beginner' ? 'green' : 'sky'}>
             {e.level === 'beginner' ? 'Entry level' : 'Mid level'}
           </Pill>
+          <Pill tone='grey'>{tracksLabel(e.tracks)}</Pill>
         </div>
-        <h3 className='text-lg leading-snug font-bold'>{e.name}</h3>
-      </div>
-
-      <dl className='grid gap-3 sm:grid-cols-2'>
-        <Fact label='Who can apply'>{ELIGIBILITY[e.eligibility]}</Fact>
-        <Fact label='Pay'>{e.pay || 'Not published'}</Fact>
-        <Fact label='How the money reaches Nigeria'>
-          {e.payout_confirmed ? (
-            e.payout_route
-          ) : (
-            <span className='text-[#7a4510]'>
-              Not confirmed{e.payout_route ? `. ${e.payout_route}` : ''}
-            </span>
-          )}
-        </Fact>
-        {e.closes_on && <Fact label='Closes'>{fmtDate(e.closes_on)}</Fact>}
-      </dl>
-
-      {open && (
-        <dl id={detailsId} className='flex flex-col gap-3 border-t pt-4'>
-          <Fact label='What they ask for'>{e.requirements}</Fact>
-          <Fact label='Proof that Nigerians can apply'>
-            {e.proof}{' '}
-            <a
-              href={safeUrl(e.proof_url)}
-              target='_blank'
-              rel='noopener noreferrer'
-              className='font-semibold text-gold underline underline-offset-4'
-            >
-              See the page
-            </a>
-          </Fact>
-          {onReport && (
-            <button
-              type='button'
-              onClick={onReport}
-              className='flex min-h-11 w-fit items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground'
-            >
-              <IconFlag size={16} /> Report a problem
-            </button>
-          )}
-        </dl>
-      )}
-
-      <div className='flex flex-wrap items-center gap-2'>
-        <Button asChild size='lg'>
-          <a
-            href={safeUrl(e.apply_url)}
-            onClick={onApply}
-            target='_blank'
-            rel='noopener noreferrer'
-          >
-            Apply <IconExternalLink />
-          </a>
-        </Button>
         {onSave && (
-          <Button
-            variant='outline'
-            size='lg'
+          <button
+            type='button'
             onClick={onSave}
-            aria-pressed={saved}
+            aria-pressed={!!saved}
+            aria-label={`Save ${e.name}`}
+            className='-mr-2.5 flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-gold'
           >
             {saved ? (
-              <IconBookmarkFilled className='text-gold' />
+              <IconBookmarkFilled size={20} className='text-gold' />
             ) : (
-              <IconBookmark />
+              <IconBookmark size={20} />
             )}
-            {saved ? 'Saved' : 'Save'}
-          </Button>
+          </button>
         )}
-        <Button
-          variant='ghost'
-          size='lg'
-          className='has-[>svg]:px-3'
-          aria-expanded={open}
-          aria-controls={detailsId}
-          onClick={() => setOpen((o) => !o)}
-        >
-          Details
-          <IconChevronDown className={cn(open && 'rotate-180')} />
-        </Button>
       </div>
 
-      <p className='text-xs text-muted-foreground'>
-        Checked {fmtDate(e.last_checked_on)}
-        {e.link_ok_at && ` · Link tested ${fmtDate(e.link_ok_at)}`}
+      <h3
+        title={e.name}
+        className='mt-3 line-clamp-2 min-h-11 text-base leading-snug font-bold'
+      >
+        {title}
+      </h3>
+      <p className='mt-1 h-5 truncate text-sm text-muted-foreground'>
+        {company ?? 'Work platform'}
       </p>
+
+      <div className='mt-4 flex flex-col gap-1 border-t pt-4'>
+        <p className='truncate text-sm font-semibold'>
+          {e.pay || 'Pay not published'}
+        </p>
+        <p className='flex items-center gap-1.5 text-xs text-[#4a5060]'>
+          {e.payout_confirmed ? (
+            <>
+              <IconCircleCheck size={16} className='shrink-0 text-[#1f6b3a]' />
+              Payment to Nigeria confirmed
+            </>
+          ) : (
+            <>
+              <IconAlertCircle size={16} className='shrink-0 text-[#7a4510]' />
+              Ask how they pay Nigeria
+            </>
+          )}
+        </p>
+      </div>
+
+      <div className='mt-4 flex items-center justify-between gap-3'>
+        <Button variant='outline' size='lg' onClick={onDetails}>
+          View details
+        </Button>
+        {e.closes_on && (
+          <span className='text-right text-xs text-muted-foreground'>
+            Closes {fmtDate(e.closes_on)}
+          </span>
+        )}
+      </div>
     </article>
   )
 }

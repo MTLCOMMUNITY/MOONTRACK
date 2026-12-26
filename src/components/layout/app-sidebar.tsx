@@ -22,7 +22,7 @@ export function AppSidebar() {
   const { collapsible, variant } = useLayout()
   const currentUser = useCurrentUser()
   const { hasPast } = usePastPrograms()
-  // Null for blocked emails, so their menu does not change.
+  // Null for blocked emails, so their menu does not change. Sits right under Profile and bank.
   const { data: zth } = useZthStatus(currentUser.isAdmin ? '' : currentUser.id)
 
   const baseGroups =
@@ -45,21 +45,24 @@ export function AppSidebar() {
     zth && !currentUser.isAdmin
       ? baseGroups.map((g) => ({
           ...g,
-          items: [
-            g.items[0],
-            {
-              title: 'Zero to Hired',
-              url: '/zero-to-hired',
-              icon: IconBriefcase,
-              badge:
-                zth.state === 'locked'
-                  ? `${zth.paid}/${zth.needed}`
-                  : zth.state === 'ready'
-                    ? 'Open'
-                    : undefined,
-            },
-            ...g.items.slice(1),
-          ],
+          items: g.items.flatMap((item) =>
+            item.url !== '/bank'
+              ? [item]
+              : [
+                  item,
+                  {
+                    title: 'Zero to Hired',
+                    url: '/zero-to-hired',
+                    icon: IconBriefcase,
+                    badge:
+                      zth.state === 'locked'
+                        ? `${zth.paid}/${zth.needed}`
+                        : zth.state === 'ready'
+                          ? 'Open'
+                          : undefined,
+                  },
+                ]
+          ),
         }))
       : baseGroups
 
