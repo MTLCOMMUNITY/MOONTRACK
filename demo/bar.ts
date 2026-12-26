@@ -5,11 +5,11 @@ import { addPaid, scenario } from './supabase'
 if (!new URLSearchParams(location.search).has('nobar') && !sessionStorage.getItem('nobar')) {
   const bar = document.createElement('div')
   bar.style.cssText =
-    'position:relative;z-index:60;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;background:#111624;color:#fff;font:600 13px system-ui'
+    'position:relative;z-index:60;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;background:#f3f4f6;color:#111624;border-bottom:1px solid #e2e4e9;font:600 13px system-ui'
   const label = document.createElement('label')
   label.textContent = 'Test copy, made-up people. View as '
   const select = document.createElement('select')
-  select.style.cssText = 'min-height:36px;margin-left:4px;padding:0 8px;border-radius:8px;background:#fff;color:#111624;font-size:16px;max-width:100%'
+  select.style.cssText = 'min-height:36px;margin-left:4px;padding:0 8px;border-radius:8px;border:1px solid #d5d8de;background:#fff;color:#111624;font-size:16px;max-width:100%'
   for (const [id, name] of SCENARIOS) select.add(new Option(name, id, false, id === scenario))
   select.onchange = () => {
     sessionStorage.setItem('demo', select.value)
@@ -38,10 +38,10 @@ if (!new URLSearchParams(location.search).has('nobar') && !sessionStorage.getIte
     input.autocomplete = 'off'
     input.placeholder = 'List passcode'
     input.setAttribute('aria-label', 'List passcode')
-    input.style.cssText = 'min-height:36px;width:150px;padding:0 10px;border-radius:8px;background:#fff;color:#111624;font-size:16px'
+    input.style.cssText = 'min-height:36px;width:150px;padding:0 10px;border-radius:8px;border:1px solid #d5d8de;background:#fff;color:#111624;font-size:16px'
     const go = document.createElement('button')
     go.textContent = 'Show the real list'
-    go.style.cssText = 'min-height:36px;padding:0 12px;border-radius:8px;background:#fff;color:#111624;font-weight:700'
+    go.style.cssText = 'min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #d5d8de;background:#fff;color:#111624;font-weight:700'
     const msg = document.createElement('span')
     msg.setAttribute('role', 'status')
     form.append(input, go, msg)
