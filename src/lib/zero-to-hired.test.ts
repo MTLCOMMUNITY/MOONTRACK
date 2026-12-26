@@ -29,9 +29,9 @@ describe('Zero to Hired list', () => {
   ]
   const ids = (e: Entry[]) => e.map((x) => x.id).join('')
 
-  it('combines the filters', () => {
+  it('combines the filters, entry level first', () => {
     const f = { track: 'all', level: 'all' as const }
-    expect(ids(filterEntries(all, f))).toBe('abc')
+    expect(ids(filterEntries(all, f))).toBe('acb')
     expect(ids(filterEntries(all, { ...f, level: 'beginner' }))).toBe('ac')
     expect(ids(filterEntries(all, { ...f, level: 'experienced' }))).toBe('b')
     expect(ids(filterEntries(all, { ...f, track: 'cybersecurity' }))).toBe('c')

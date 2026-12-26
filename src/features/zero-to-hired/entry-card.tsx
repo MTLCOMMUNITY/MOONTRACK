@@ -47,15 +47,17 @@ export function EntryCard({
         )}
       </div>
 
-      <h3
-        title={e.name}
-        className='mt-3 line-clamp-2 min-h-11 text-base leading-snug font-bold'
-      >
-        {title}
-      </h3>
-      <p className='mt-1 h-5 truncate text-sm text-muted-foreground'>
-        {company ?? 'Work platform'}
-      </p>
+      <div className='mt-3 h-[4.25rem]'>
+        <h3
+          title={e.name}
+          className='line-clamp-2 text-base leading-snug font-bold'
+        >
+          {title}
+        </h3>
+        <p className='mt-1 truncate text-sm text-muted-foreground'>
+          {company ?? 'Work platform'}
+        </p>
+      </div>
 
       <div className='mt-4 flex flex-col gap-1 border-t pt-4'>
         <p className='truncate text-sm font-semibold'>
@@ -81,8 +83,8 @@ export function EntryCard({
           View details
         </Button>
         {e.closes_on && (
-          <span className='text-right text-xs text-muted-foreground'>
-            Closes {fmtDate(e.closes_on)}
+          <span className='text-xs whitespace-nowrap text-muted-foreground'>
+            Closes {fmtDate(e.closes_on).slice(0, 6)}
           </span>
         )}
       </div>

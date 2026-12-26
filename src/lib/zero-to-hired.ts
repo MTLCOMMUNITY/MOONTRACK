@@ -66,12 +66,16 @@ export type Filters = {
   level: 'all' | Entry['level']
 }
 
+/** Entry level comes first, then the order the server gave. */
 export function filterEntries(entries: Entry[], f: Filters) {
-  return entries.filter(
-    (e) =>
-      (f.track === 'all' || e.tracks.includes(f.track)) &&
-      (f.level === 'all' || e.level === f.level)
-  )
+  const mid = (e: Entry) => Number(e.level !== 'beginner')
+  return entries
+    .filter(
+      (e) =>
+        (f.track === 'all' || e.tracks.includes(f.track)) &&
+        (f.level === 'all' || e.level === f.level)
+    )
+    .sort((a, b) => mid(a) - mid(b))
 }
 
 /** "Video Editor, CareerBuddy" becomes a title and a company. */

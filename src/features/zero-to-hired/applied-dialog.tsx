@@ -18,6 +18,8 @@ export function AppliedDialog({
 }) {
   const [entry, setEntry] = useState(takeApply)
 
+  const place = entry?.kind === 'place'
+
   useEffect(() => {
     const back = () => {
       if (document.visibilityState !== 'visible') return
@@ -36,7 +38,9 @@ export function AppliedDialog({
     <Dialog open={!!entry} onOpenChange={(o) => !o && setEntry(null)}>
       <DialogContent className='sm:max-w-sm'>
         <DialogHeader>
-          <DialogTitle>Did you apply?</DialogTitle>
+          <DialogTitle>
+            {place ? 'Did you sign up?' : 'Did you apply?'}
+          </DialogTitle>
           <DialogDescription>{entry?.name}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -50,7 +54,7 @@ export function AppliedDialog({
               setEntry(null)
             }}
           >
-            Yes, I applied
+            {place ? 'Yes, I signed up' : 'Yes, I applied'}
           </Button>
         </DialogFooter>
       </DialogContent>
