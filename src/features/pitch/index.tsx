@@ -407,7 +407,11 @@ export function PitchBuilder() {
   const search = route.useSearch()
   const { data: rows, isPending } = usePitches(userId)
   const one = !!(search.id || search.job || search.track || search.new)
-  const listing = !one && !!rows?.length
+  // With nothing saved yet, the page opens on the form and stays there after the first pitch is saved.
+  const [first, setFirst] = useState(false)
+  if (one ? first : !first && rows?.length === 0) setFirst(!one)
+  const writing = one || first
+  const listing = !writing && !!rows?.length
   const key = [search.id, search.job, search.track, search.new].join()
 
   useEffect(() => {
@@ -420,11 +424,16 @@ export function PitchBuilder() {
       <Main className='flex flex-col gap-6 md:py-10'>
         <div className='flex flex-col gap-3'>
           <Link
-            to={one && rows?.length ? '/zero-to-hired/pitch' : '/zero-to-hired'}
+            to={
+              writing && rows?.length
+                ? '/zero-to-hired/pitch'
+                : '/zero-to-hired'
+            }
+            onClick={() => setFirst(false)}
             className='flex min-h-11 w-fit items-center gap-1.5 text-sm font-semibold text-gold'
           >
             <IconArrowLeft size={18} />{' '}
-            {one && rows?.length ? 'My pitches' : 'Zero to Hired'}
+            {writing && rows?.length ? 'My pitches' : 'Zero to Hired'}
           </Link>
           <PageHeading
             title='My pitches'
