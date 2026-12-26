@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import {
   IconBookmark,
   IconBookmarkFilled,
@@ -42,6 +43,7 @@ function Fact({
 export function EntryDetails({
   entry: e,
   saved,
+  pitch,
   onSave,
   onReport,
   onApply,
@@ -49,6 +51,8 @@ export function EntryDetails({
 }: {
   entry: Entry | null
   saved?: boolean
+  /** They can use the pitch builder. */
+  pitch?: boolean
   onSave?: () => void
   onReport?: () => void
   onApply?: () => void
@@ -118,6 +122,17 @@ export function EntryDetails({
             </Fact>
             {e.closes_on && <Fact label='Closes'>{fmtDate(e.closes_on)}</Fact>}
           </dl>
+
+          {pitch && job && (
+            <Link
+              to='/zero-to-hired/pitch'
+              search={{ job: e.id }}
+              className='flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-cream px-4 py-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-gold'
+            >
+              Write a pitch for this job
+              <span className='text-gold'>Start</span>
+            </Link>
+          )}
 
           <div className='flex flex-wrap items-center justify-between gap-x-4 text-xs text-muted-foreground'>
             <span>
