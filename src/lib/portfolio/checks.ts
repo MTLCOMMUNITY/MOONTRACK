@@ -1,8 +1,8 @@
 import { CLAIMS, LONG_NUMBER, SENSITIVE, wording } from '@/lib/cv/checks'
 import { linkProblem } from '@/lib/cv/text'
-import { guideFor, titleFor } from '@/lib/cv/tracks'
+import { guideFor } from '@/lib/cv/tracks'
 import { isEmptyRow } from '@/lib/cv/types'
-import { type Pf, waNumber } from './types'
+import { type Pf, socialProblem, waNumber } from './types'
 
 export type PfStep =
   | 'you'
@@ -21,6 +21,8 @@ export type PfNote = {
 }
 
 const PHONE = /(?:\+?234|\b0)[\s-]?[789][01]\d(?:[\s-]?\d){7}\b/
+const VAGUE =
+  /\b(hard ?-?working|creative|motivated|passionate|team player|dedicated|fast learner)\b/i
 const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i
 
 export function checkPf(pf: Pf): PfNote[] {
@@ -52,19 +54,8 @@ export function checkPf(pf: Pf): PfNote[] {
   if (pf.name.trim().length < 2) fix('you', 'Add your name.')
   if (!guideFor(pf.track)) fix('skills', 'Choose your track.')
   if (!pf.location.trim()) tip('you', 'Add your city and country.')
-  if (!pf.headline.trim()) tip('about', 'Add a headline.')
-  const role = guideFor(pf.track)?.role ?? ''
-  const title = titleFor(pf)
-  if (
-    role &&
-    title !== role &&
-    pf.headline.toLowerCase().includes(role.toLowerCase()) &&
-    !/\b(junior|aspiring)\b/i.test(pf.headline)
-  )
-    tip(
-      'about',
-      `Your title is ${title}, but your headline leaves out the first word. Make them match.`
-    )
+  if (!pf.headline.trim())
+    fix('about', 'Add your main line: what you do and who it helps.')
   if (
     pf.level === 'none' &&
     guideFor(pf.track) &&
@@ -75,10 +66,13 @@ export function checkPf(pf: Pf): PfNote[] {
       'You have not added any work yet. Choose Junior or Aspiring so your title does not claim too much.'
     )
   open('you', `${pf.name} ${pf.location}`)
-  open('about', pf.headline)
 
   const about = pf.about.trim()
-  if (!about) tip('about', 'Add two or three simple lines about what you make.')
+  if (!about)
+    tip(
+      'about',
+      'Add two or three short lines about how you work, with one real example.'
+    )
   else {
     if (about.length > 300 || about.split(/\s+/).length > 50)
       tip('about', 'Too long. Cut it to 2 or 3 short lines, about 300 letters.')
@@ -86,6 +80,18 @@ export function checkPf(pf: Pf): PfNote[] {
       tip('about', 'You used a number. Keep it only if you can prove it.')
     wording(about).forEach((t) => tip('about', t))
     open('about', about)
+  }
+  const line = pf.headline.trim()
+  if (line) {
+    if (line.length < 20 || VAGUE.test(line))
+      tip(
+        'about',
+        'Your main line could be about anyone. Say what you make and who it helps.'
+      )
+    if (CLAIMS.test(line) || /\b\d+\+?\s*years?\b/i.test(line))
+      tip('about', 'You used a number. Keep it only if you can prove it.')
+    wording(line).forEach((t) => tip('about', t))
+    open('about', line)
   }
   if (pf.skills.length === 0) tip('skills', 'Add a few skills you can explain.')
   open('skills', pf.skills.join(' '))
@@ -109,12 +115,6 @@ export function checkPf(pf: Pf): PfNote[] {
         p.id
       )
     link('projects', p.link, p.id)
-    if (!p.link.trim())
-      tip(
-        'projects',
-        'No link yet, so the View project button will not show. Add one if you can.',
-        p.id
-      )
     if (!p.image)
       tip(
         'projects',
@@ -157,12 +157,29 @@ export function checkPf(pf: Pf): PfNote[] {
       'contact',
       'This WhatsApp number does not look right. Try it with the country code, like +234 803 000 0000, or switch it off.'
     )
-  for (const l of pf.links.filter((x) => x.url.trim()))
-    link('contact', l.url, l.id)
-  if (!pf.showEmail && !pf.showWhatsapp)
-    tip(
+  // A link that is switched off cannot break the page, so it never stops publishing.
+  const links = pf.links.filter((l) => l.show && l.url.trim())
+  for (const l of links) {
+    const text = socialProblem(l.kind, l.url)
+    if (text)
+      notes.push({
+        level: 'fix',
+        step: 'contact',
+        text,
+        row: l.id,
+        inline: true,
+      })
+  }
+  if (!pf.showEmail && !links.some((l) => l.kind === 'LinkedIn'))
+    fix(
       'contact',
-      'No contact button will show. Turn on email or WhatsApp if you want people to reach you.'
+      'Add your LinkedIn or switch on your email, so employers can reach you.'
     )
-  return notes
+  // The same advice can come from several boxes. Say it once.
+  return notes.filter(
+    (n, i) =>
+      notes.findIndex(
+        (m) => m.step === n.step && m.text === n.text && m.row === n.row
+      ) === i
+  )
 }

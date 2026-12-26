@@ -21,6 +21,7 @@ import { type SavedPf } from '@/hooks/use-portfolio'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Panel, Pill } from '@/components/mt'
+import { LinkName, canUse, useNameState } from './link-name'
 import { PF_STEPS } from './steps'
 
 export type Live = { slug: string | null; published: unknown; at: string }
@@ -155,6 +156,14 @@ export function Publish({
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState(false)
   const [wide, setWide] = useState(false)
+  /** What they typed for their link. Null until they touch it. */
+  const [typed, setTyped] = useState<string | null>(null)
+  const [renaming, setRenaming] = useState(false)
+  const [warning, setWarning] = useState(false)
+  const [noPicture, setNoPicture] = useState(false)
+  const first = slugFor(pf.name)
+  const name = typed ?? live.slug ?? (first.length < 3 ? '' : first)
+  const { state: nameState, idea } = useNameState(name)
   const page = useMemo(() => toPage(pf), [pf])
   const html = useMemo(
     () => renderPortfolio(page, { url: '', picture: pictureUrl }),
@@ -168,6 +177,8 @@ export function Publish({
     setBusy(true)
     try {
       await beforePublish()
+      // The name they chose, before the page goes online for the first time.
+      if (!live.slug) await rename()
       // The share picture is a nice extra. The page still goes online without it.
       const share = await shareCard(page)
         .then((b) => upload(saved.folder, b))
@@ -175,7 +186,7 @@ export function Publish({
       const { data, error } = await supabase.rpc('zth_pf_publish', {
         p_draft: pf,
         p_page: share ? { ...page, share } : page,
-        p_slug: slugFor(pf.name),
+        p_slug: name,
       })
       if (error) throw new Error(error.message)
       const now = data as {
@@ -197,6 +208,29 @@ export function Publish({
       tidyPictures(saved.folder, usedPictures(page, now.published)).catch(
         () => {}
       )
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function rename() {
+    const { data, error } = await supabase.rpc('zth_pf_slug_set', {
+      p_slug: name,
+    })
+    if (error) throw new Error(error.message)
+    return data as string
+  }
+
+  async function changeLink() {
+    setWarning(false)
+    setBusy(true)
+    try {
+      setLive({ ...live, slug: await rename() })
+      setRenaming(false)
+      setTyped(null)
+      toast.success('Your link is changed. Copy the new one.')
     } catch (e) {
       toast.error((e as Error).message)
     } finally {
@@ -231,8 +265,41 @@ export function Publish({
                   : 'Not online'}
             </Pill>
           </div>
-          {online && live.slug && <LinkBox slug={live.slug} at={live.at} />}
-          {!upToDate && (
+          {online && live.slug && !renaming && (
+            <LinkBox slug={live.slug} at={live.at} />
+          )}
+          {(!live.slug || renaming) && !saved.taken_down && (
+            <LinkName
+              value={name}
+              onChange={setTyped}
+              state={nameState}
+              idea={idea}
+            />
+          )}
+          {renaming && (
+            <div className='grid grid-cols-2 gap-2'>
+              <Button
+                variant='outline'
+                size='lg'
+                className='bg-white'
+                onClick={() => {
+                  setRenaming(false)
+                  setTyped(null)
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                size='lg'
+                className='rounded-2xl font-bold'
+                disabled={busy || nameState !== 'free'}
+                onClick={() => setWarning(true)}
+              >
+                Change link
+              </Button>
+            </div>
+          )}
+          {!upToDate && !renaming && (
             <Button
               size='lg'
               variant={online ? 'outline' : 'default'}
@@ -240,8 +307,12 @@ export function Publish({
                 'h-12 w-full rounded-2xl font-bold',
                 online && 'border-gold bg-white'
               )}
-              disabled={blocked || busy}
-              onClick={publish}
+              disabled={blocked || busy || (!live.slug && !canUse(nameState))}
+              onClick={() =>
+                online || page.projects.some((p) => p.image)
+                  ? publish()
+                  : setNoPicture(true)
+              }
             >
               {busy
                 ? 'Putting it online…'
@@ -259,6 +330,15 @@ export function Publish({
                   ? `Your link is still ${linkTo(live.slug).replace(/^https?:\/\//, '')}. It works again when you publish.`
                   : 'Nobody can see this until you publish. It goes online at once, and nobody has to approve it.'}
           </p>
+          {live.slug && !renaming && !saved.taken_down && (
+            <button
+              type='button'
+              onClick={() => setRenaming(true)}
+              className='min-h-11 w-fit text-left text-sm font-semibold underline underline-offset-4'
+            >
+              Change my link name
+            </button>
+          )}
         </section>
         <Review notes={notes} onEdit={onEdit} />
       </div>
@@ -311,6 +391,35 @@ export function Publish({
         )}
       </div>
 
+      <ConfirmDialog
+        open={noPicture}
+        onOpenChange={setNoPicture}
+        title='Add one picture of your work?'
+        desc='The picture is what makes people stop and look. A phone screenshot is fine.'
+        cancelBtnText='Go back'
+        confirmText='Add a picture'
+        handleConfirm={() => onEdit('projects')}
+      >
+        <button
+          type='button'
+          onClick={() => {
+            setNoPicture(false)
+            publish()
+          }}
+          className='min-h-11 w-fit text-sm font-semibold underline underline-offset-4'
+        >
+          Publish without one
+        </button>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={warning}
+        onOpenChange={setWarning}
+        title='Change your link?'
+        desc={`Your old link will stop working at once. Anyone you already sent ${linkTo(live.slug ?? '').replace(/^https?:\/\//, '')} to will see that the page is not here. You will need to send them the new one.`}
+        cancelBtnText='Keep my link'
+        confirmText='Change it'
+        handleConfirm={changeLink}
+      />
       <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}

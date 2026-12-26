@@ -1,10 +1,22 @@
-import { Link } from '@tanstack/react-router'
+import { useEffect } from 'react'
+import { Link, useRouter } from '@tanstack/react-router'
 import { IconBriefcase, IconChevronRight } from '@tabler/icons-react'
 import { useZthStatus } from '@/hooks/use-zero-to-hired'
 
 /** One small line on Home that leads to Zero to Hired. Blocked emails never see it. */
 export function ZeroToHiredHomeLine({ userId }: { userId: string }) {
   const { data: s } = useZthStatus(userId)
+  const router = useRouter()
+  const can = !!s
+  // Download the page quietly once Home has finished, so the tap feels instant.
+  useEffect(() => {
+    if (!can) return
+    const timer = window.setTimeout(
+      () => router.preloadRoute({ to: '/zero-to-hired' }).catch(() => {}),
+      1200
+    )
+    return () => window.clearTimeout(timer)
+  }, [can, router])
   if (!s) return null
   const text = {
     locked: `${s.paid} of ${s.needed} people paid since 26 Dec`,

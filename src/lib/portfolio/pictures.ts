@@ -56,6 +56,43 @@ function cover(
  * Makes a phone photo small before it is sent: a sharp picture of about 100 KB.
  * Redrawing it also removes hidden details, such as where the photo was taken.
  */
+const PAPER = '#f8efd9'
+
+/** Phone screenshots are kept whole. Their file name starts with "t", so the page knows. */
+export const isTall = (path: string) => path.split('/').pop()?.startsWith('t')
+
+/** The whole phone screen on a soft background. Only a very long page is cut, from the bottom. */
+async function wholeScreen(i: HTMLImageElement) {
+  const { c, x } = board(900, 1000)
+  x.fillStyle = PAPER
+  x.fillRect(0, 0, 900, 1000)
+  const ratio = Math.min(2.3, i.naturalHeight / i.naturalWidth)
+  const h = Math.min(920, 800 * ratio)
+  const w = h / ratio
+  const box: [number, number, number, number] = [
+    (900 - w) / 2,
+    (1000 - h) / 2,
+    w,
+    h,
+  ]
+  x.save()
+  x.shadowColor = 'rgba(60,45,10,.22)'
+  x.shadowBlur = 36
+  x.shadowOffsetY = 12
+  x.fillStyle = '#ffffff'
+  x.beginPath()
+  x.roundRect(...box, 34)
+  x.fill()
+  x.restore()
+  x.save()
+  x.beginPath()
+  x.roundRect(...box, 34)
+  x.clip()
+  cover(x, i, box, true)
+  x.restore()
+  return c
+}
+
 export async function shrink(file: File, use: 'project' | 'photo') {
   if (file.size > 25_000_000)
     throw new Error('This picture is too big. Try one under 25 MB.')
@@ -63,20 +100,28 @@ export async function shrink(file: File, use: 'project' | 'photo') {
   try {
     const i = await load(url)
     const [w, h] = use === 'photo' ? [264, 264] : [1120, 700]
-    const { c, x } = board(w, h)
-    // Screenshots of long pages look best from the top.
-    const tall = i.naturalHeight > i.naturalWidth
-    cover(x, i, [0, 0, w, h], use === 'project' && tall)
+    const tall = use === 'project' && i.naturalHeight > i.naturalWidth * 1.15
+    let c: HTMLCanvasElement
+    if (tall) c = await wholeScreen(i)
+    else {
+      const b = board(w, h)
+      cover(b.x, i, [0, 0, w, h])
+      c = b.c
+    }
     let blob = await toJpeg(c, 0.8)
     if (blob.size > 260_000) blob = await toJpeg(c, 0.6)
-    return blob
+    return { blob, tall }
   } finally {
     URL.revokeObjectURL(url)
   }
 }
 
-export async function upload(folder: string, blob: Blob): Promise<string> {
-  const path = `${folder}/${crypto.randomUUID().replace(/-/g, '')}.jpg`
+export async function upload(
+  folder: string,
+  blob: Blob,
+  tall = false
+): Promise<string> {
+  const path = `${folder}/${tall ? 't' : ''}${crypto.randomUUID().replace(/-/g, '')}.jpg`
   const { error } = await bucket().upload(path, blob, {
     contentType: 'image/jpeg',
     cacheControl: '31536000',
@@ -115,7 +160,7 @@ function wrap(
     : out
 }
 
-/** The picture WhatsApp shows with the link: their name, their title and their first project picture. */
+/** The picture WhatsApp shows with the link: their photo, name, title, short line and first project picture. */
 export async function shareCard(doc: PageDoc): Promise<Blob> {
   const fonts = [
     ['regular', '400'],
@@ -128,22 +173,28 @@ export async function shareCard(doc: PageDoc): Promise<Blob> {
   })
   await Promise.all(fonts)
   const { c, x } = board(1200, 630)
-  x.fillStyle = '#fbf1d8'
+  x.fillStyle = '#fdf8ec'
   x.fillRect(0, 0, 1200, 630)
   const path = doc.projects.find((p) => p.image)?.image
-  const pic = path ? await load(pictureUrl(path)).catch(() => null) : null
+  const get = (p?: string) =>
+    p ? load(pictureUrl(p)).catch(() => null) : Promise.resolve(null)
+  const [pic, me] = await Promise.all([get(path), get(doc.photo)])
   if (pic) {
     x.save()
     x.beginPath()
-    x.roundRect(660, 95, 640, 440, 28)
+    x.roundRect(680, 75, 620, 480, 36)
     x.clip()
-    cover(x, pic, [660, 95, 640, 440])
+    if (path && isTall(path)) {
+      x.fillStyle = PAPER
+      x.fillRect(680, 75, 620, 480)
+      x.drawImage(pic, 724, 75, 432, 480)
+    } else cover(x, pic, [680, 75, 620, 480])
     x.restore()
   }
-  const width = pic ? 540 : 1040
-  x.fillStyle = '#111624'
+  const width = pic ? 550 : 1040
+  x.fillStyle = '#1c1f26'
   x.textBaseline = 'alphabetic'
-  let size = 84
+  let size = pic ? 80 : 108
   let name: string[]
   do {
     size -= 4
@@ -153,32 +204,39 @@ export async function shareCard(doc: PageDoc): Promise<Blob> {
     size > 44 &&
     (name.length > 2 || name.some((l) => x.measureText(l).width > width))
   )
-  const { head, place } = headerLines(doc)
-  const nameLead = size * 1.08
-  x.font = '700 34px Share'
-  const role = head ? wrap(x, head, width, 2) : []
+  const { title, line } = headerLines(doc)
+  x.font = '700 38px Share'
+  const role = title ? wrap(x, title, width, 2) : []
+  x.font = '400 34px Share'
+  const short = line ? wrap(x, line, width, 3) : []
+  const lead = size * 1.06
+  const photo = me ? 140 : 0
   const total =
-    name.length * nameLead + 44 + role.length * 44 + (place ? 44 : 0)
-  let y = (630 - total) / 2 + size * 0.8
-  x.font = `700 ${size}px Share`
-  for (const l of name) {
-    x.fillText(l, 80, y)
-    y += nameLead
+    photo +
+    name.length * lead +
+    role.length * 48 +
+    (short.length ? 16 + short.length * 44 : 0)
+  let y = (630 - total) / 2
+  if (me) {
+    x.save()
+    x.beginPath()
+    x.arc(136, y + 56, 56, 0, Math.PI * 2)
+    x.clip()
+    cover(x, me, [80, y, 112, 112])
+    x.restore()
+    y += photo
   }
-  x.fillStyle = '#e2b655'
-  x.beginPath()
-  x.roundRect(80, y - size * 0.62, 88, 10, 5)
-  x.fill()
-  y += 24
-  x.fillStyle = '#4a4f59'
-  x.font = '700 34px Share'
-  for (const l of role) {
-    x.fillText(l, 80, y)
-    y += 44
+  const write = (list: string[], font: string, step: number, up: number) => {
+    x.font = font
+    for (const l of list) {
+      x.fillText(l, 80, y + up)
+      y += step
+    }
   }
-  if (place) {
-    x.font = '400 28px Share'
-    x.fillText(place, 80, y)
-  }
+  write(name, `700 ${size}px Share`, lead, size * 0.86)
+  write(role, '700 38px Share', 48, 38)
+  y += 16
+  x.fillStyle = '#5d594e'
+  write(short, '400 34px Share', 44, 34)
   return toJpeg(c, 0.86)
 }
