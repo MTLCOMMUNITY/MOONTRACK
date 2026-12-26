@@ -183,6 +183,23 @@ describe('CV pages', () => {
     expect(at(cv({ jobs: [job] }))).toBe(true)
     expect(at(cv({ jobs: [{ ...job, end: '2025-06' }] }))).toBe(false)
   })
+  it('shows the newest job first', () => {
+    const job = (company: string, o: object) => ({
+      ...blankJob(),
+      role: 'Helper',
+      company,
+      did: 'x',
+      ...o,
+    })
+    const jobs = [
+      job('Old', { start: '2020-01', end: '2020-05' }),
+      job('Now', { start: '2025-01', current: true }),
+      job('Mid', { start: '2023-01', end: '2023-05' }),
+    ]
+    const t = text(layoutCv(cv({ jobs }), measure))
+    expect(t.indexOf('Now')).toBeLessThan(t.indexOf('Mid'))
+    expect(t.indexOf('Mid')).toBeLessThan(t.indexOf('Old'))
+  })
   it('never cuts text off the page', () => {
     const long = 'Made a long page with many words that keep going. '.repeat(7)
     const many = cv({

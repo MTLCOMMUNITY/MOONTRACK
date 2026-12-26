@@ -1,6 +1,6 @@
 import { clean, lines, monthName, printable, shortLink, webLink } from './text'
 import { guideFor } from './tracks'
-import { type Cv, isEmptyRow } from './types'
+import { type Cv, type Job, isEmptyRow } from './types'
 
 /** The preview and the PDF both draw this same list, so what they see is what they download. */
 export type Weight = 'regular' | 'semibold' | 'bold'
@@ -226,14 +226,19 @@ function blocksFor(cv: Cv, k: number, measure: Measure): Block[] {
     })
   }
   const experience = () => {
-    const rows = cv.jobs.filter((j) => !isEmptyRow(j))
+    // Newest first, whatever order they were typed in.
+    const when = (j: Job) =>
+      `${j.current ? '9999' : j.end || j.start} ${j.start}`
+    const rows = cv.jobs
+      .filter((j) => !isEmptyRow(j))
+      .sort((a, b) => (when(a) < when(b) ? 1 : when(a) > when(b) ? -1 : 0))
     if (!rows.length) return
     heading('Experience')
     rows.forEach((j, i) => {
       const d = draw()
       if (i) d.gap(7)
       const to = j.current ? 'now' : monthName(j.end)
-      const when = [monthName(j.start), to].filter(Boolean).join(' to ')
+      const dates = [monthName(j.start), to].filter(Boolean).join(' to ')
       d.pair([clean(j.role), clean(j.company)].filter(Boolean).join(', '), when)
       d.points(j.did)
       d.done()
