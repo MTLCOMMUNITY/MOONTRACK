@@ -6,7 +6,7 @@ type Search = {
   id?: string
   job?: string
   track?: string
-  show?: 'followup'
+  show?: 'followup' | 'thanks'
   new?: true
 }
 const id = (v: unknown) =>
@@ -18,7 +18,7 @@ export const Route = createFileRoute('/_authenticated/zero-to-hired/pitch')({
     id: id(s.id),
     job: id(s.job),
     track: id(s.track),
-    show: s.show === 'followup' ? 'followup' : undefined,
+    show: s.show === 'followup' || s.show === 'thanks' ? s.show : undefined,
     new: s.new === true ? true : undefined,
   }),
   component: PitchBuilder,

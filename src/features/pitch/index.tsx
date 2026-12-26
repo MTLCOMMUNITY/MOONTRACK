@@ -76,7 +76,7 @@ function Editor({
   saved: SavedPitch
   entry?: Entry
   item?: TrackerItem
-  show?: 'followup'
+  show?: 'followup' | 'thanks'
 }) {
   const me = useMemo(() => meFrom(saved, window.location.origin), [saved])
   const [pitch, setPitch] = useState<Pitch>(() =>
@@ -264,7 +264,10 @@ function Editor({
         texts={texts}
         me={me}
         prepFor={preps ? savedId : null}
-        start={show ?? (pitch.for === 'client' ? 'dm' : 'application')}
+        start={
+          show ? 'followup' : pitch.for === 'client' ? 'dm' : 'application'
+        }
+        met={show === 'thanks'}
         onChange={(t: Texts) => {
           setTouched(true)
           set({ texts: t })

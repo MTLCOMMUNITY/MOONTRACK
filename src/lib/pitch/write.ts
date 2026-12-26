@@ -222,6 +222,28 @@ function projectName(p: Proof) {
   return { title, kind }
 }
 
+/** For the same day as an interview or a call. `about` is one thing they really talked about. */
+export function writeThanks(p: Pitch, me: Me, about: string): string {
+  const job = p.for === 'job'
+  const company = clean(p.company).replace(/[.,\s]+$/, '')
+  const topic = clean(about).replace(/[.,\s]+$/, '')
+  return [
+    `${p.tone === 'friendly' ? 'Hi' : 'Hello'} ${company}${job && !/\bteam$/i.test(company) ? ' team' : ''},`,
+    [
+      job
+        ? `Thank you for speaking with me today about the ${tidyRole(p.role)} role.`
+        : 'Thank you for speaking with me today about your project.',
+      topic && `I enjoyed talking about ${topic}.`,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    job
+      ? 'I am still interested. If you need anything else from me, please tell me.'
+      : 'If you have any question before you decide, please ask me.',
+    ['Thank you,', me.name].filter(Boolean).join('\n'),
+  ].join('\n\n')
+}
+
 export function writePitch(p: Pitch, me: Me): Texts {
   const role = tidyRole(p.role)
   const company = clean(p.company).replace(/[.,\s]+$/, '')

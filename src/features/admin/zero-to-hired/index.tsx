@@ -448,10 +448,14 @@ export function AdminZeroToHired() {
                     {data.lastResearch
                       ? `Last weekly search ${fmtDate(data.lastResearch.finished_at)}: ${data.lastResearch.added} added, ${data.lastResearch.rechecked} rechecked, ${data.lastResearch.removed} removed.`
                       : 'The weekly search has not run yet.'}
+                    {!!data.lastResearch &&
+                      now - new Date(data.lastResearch.finished_at).getTime() >
+                        9 * DAY &&
+                      ' It is late, so no new jobs are coming in. Old ones still come down by themselves.'}
                   </p>
                   <p className='text-sm text-muted-foreground'>
                     {data.lastRun
-                      ? `Last link check ${fmtDate(data.lastRun.finished_at)}: ${data.lastRun.checked} tested, ${data.lastRun.hidden} hidden, ${data.lastRun.unsure} need a look.`
+                      ? `Last link check ${fmtDate(data.lastRun.finished_at)}: ${data.lastRun.checked} tested, ${data.lastRun.rechecked} jobs seen still open, ${data.lastRun.hidden} hidden, ${data.lastRun.unsure} need a look. ${data.lastRun.note ?? ''}`
                       : 'Links have not been checked yet.'}
                   </p>
                   {visible.length === 0 ? (

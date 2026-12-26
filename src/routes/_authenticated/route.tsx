@@ -1,6 +1,7 @@
 import { createFileRoute, isRedirect, redirect } from '@tanstack/react-router'
 import { supabase } from '@/lib/supabase'
 import { AuthenticatedLayout } from '@/components/layout/authenticated-layout'
+import { AppLoading } from '@/components/page-loading'
 
 export const Route = createFileRoute('/_authenticated')({
   beforeLoad: async () => {
@@ -24,4 +25,8 @@ export const Route = createFileRoute('/_authenticated')({
     }
   },
   component: AuthenticatedLayout,
+  // Without this the screen goes empty between the first circle and the page.
+  pendingComponent: AppLoading,
+  pendingMs: 0,
+  pendingMinMs: 0,
 })

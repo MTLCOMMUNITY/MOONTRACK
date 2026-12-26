@@ -116,11 +116,16 @@ function Question({
         >
           <span
             className={cn(
-              'flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-extrabold',
+              'relative flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-extrabold',
               ready ? 'bg-[#e3f7ea] text-[#1d6b3f]' : 'bg-cream text-[#6b4e1f]'
             )}
           >
-            {ready ? <IconCheck size={18} stroke={2.6} /> : n}
+            {n}
+            {ready && (
+              <span className='absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border-2 border-white bg-[#1d8a4e] text-white'>
+                <IconCheck size={10} stroke={4} />
+              </span>
+            )}
           </span>
           <span className='min-w-0 flex-1'>
             <span className='block text-base leading-snug font-bold'>
@@ -169,11 +174,14 @@ function Checklist({
   steps,
   done,
   onToggle,
+  thanks,
 }: {
   title: string
   steps: { id: string; text: string }[]
   done: string[]
   onToggle: (id: string) => void
+  /** Where to write the thank you message, when there is a pitch or a job for it. */
+  thanks?: { id?: string; track?: string; show: 'thanks' } | null
 }) {
   const n = steps.filter((s) => done.includes(s.id)).length
   return (
@@ -202,6 +210,15 @@ function Checklist({
                 {s.text}
               </span>
             </label>
+            {s.id === 'd-thanks' && thanks && (
+              <Link
+                to='/zero-to-hired/pitch'
+                search={thanks}
+                className='ml-8 flex min-h-11 w-fit items-center text-sm font-bold text-gold'
+              >
+                Write my thank you message
+              </Link>
+            )}
           </li>
         ))}
       </ul>
@@ -219,11 +236,13 @@ function Editor({
   start,
   pitchId,
   trackerId,
+  thanks,
 }: {
   saved: SavedPrep
   start: Start | null
   pitchId?: string
   trackerId?: string
+  thanks: { id?: string; track?: string; show: 'thanks' } | null
 }) {
   const me = useMemo(
     () =>
@@ -363,6 +382,7 @@ function Editor({
         />
         <Checklist
           title='The day of the interview'
+          thanks={thanks}
           steps={forWho(DAY, prep.for)}
           done={prep.done}
           onToggle={toggle}
@@ -491,6 +511,17 @@ function Open({
   const look = !!jobId && !existing
   const list = useZthList(userId, look, 'prep')
   const tracker = useZthTracker(userId, look)
+  const row = preps.find((p) => p.id === existing)
+  const job = track ?? row?.tracker_id
+  const itsPitch =
+    pitch ??
+    row?.pitch_id ??
+    (job && pitches.find((p) => p.tracker_id === job)?.id)
+  const thanks = itsPitch
+    ? { id: itsPitch, show: 'thanks' as const }
+    : job
+      ? { track: job, show: 'thanks' as const }
+      : null
   const [ready, setReady] = useState<{
     saved: SavedPrep
     start: Start | null
@@ -526,7 +557,10 @@ function Open({
         text='It may have been removed. Go back and start a new one.'
       />
     )
-  if (ready) return <Editor {...ready} pitchId={pitch} trackerId={track} />
+  if (ready)
+    return (
+      <Editor {...ready} pitchId={pitch} trackerId={track} thanks={thanks} />
+    )
   if (open.isError)
     return (
       <div className='flex flex-col items-center gap-3 py-12 text-center text-sm'>

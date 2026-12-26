@@ -22,6 +22,7 @@ import {
   suggestNotice,
   tidyNeed,
   writePitch,
+  writeThanks,
 } from './write'
 
 const cv = {
@@ -291,5 +292,12 @@ describe('warnings', () => {
   it('opens broken saves', () => {
     expect(readPitch(null)).toMatchObject({ for: 'job', texts: null })
     expect(readPitch({ tone: 5, texts: {}, proof: 'x' }).texts?.dm).toBe('')
+  })
+  it('writes a thank you message for the same day', () => {
+    const t = writeThanks(pitch(), me, ' your design files. ')
+    expect(t).toContain('Thank you for speaking with me today about the ')
+    expect(t).toContain('I enjoyed talking about your design files.')
+    expect(t).not.toMatch(/days ago|\s[-–—]\s|undefined/)
+    expect(writeThanks(pitch({ for: 'client' }), me, '')).not.toMatch(/enjoyed/)
   })
 })

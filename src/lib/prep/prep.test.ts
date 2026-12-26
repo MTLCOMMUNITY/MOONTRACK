@@ -98,6 +98,11 @@ describe('interview prep', () => {
     expect(answer('money', { pay: '₦150,000 a month' }).text).toContain(
       'Their post says: ₦150,000 a month'
     )
+    // No pay in the post: ask for their range first.
+    expect(answer('money').text).toMatch(/does not show the pay, I ask first/)
+    expect(answer('money', { pay: '₦150,000 a month' }).text).not.toMatch(
+      /ask first/
+    )
     expect(answer('money').text).not.toContain('Nigeria')
     expect(answer('money', { abroad: true }).text).toContain(
       'pay people in Nigeria'
