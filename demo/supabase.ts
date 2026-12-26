@@ -209,3 +209,6 @@ window.fetch = async (input, init) => {
   }
   return new Response(JSON.stringify({ error: 'Switched off in the test copy' }), { status: 400 })
 }
+
+// For the automatic tests.
+;(window as any).__call = async (n: string, a: Record<string, unknown>) => (await supabase.rpc(n, a)).data
