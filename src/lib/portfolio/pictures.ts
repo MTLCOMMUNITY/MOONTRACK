@@ -128,7 +128,7 @@ export async function shareCard(doc: PageDoc): Promise<Blob> {
   })
   await Promise.all(fonts)
   const { c, x } = board(1200, 630)
-  x.fillStyle = '#f8dfa0'
+  x.fillStyle = '#fdf8ec'
   x.fillRect(0, 0, 1200, 630)
   const path = doc.projects.find((p) => p.image)?.image
   const get = (p?: string) =>
@@ -158,20 +158,20 @@ export async function shareCard(doc: PageDoc): Promise<Blob> {
   const { title, line } = headerLines(doc)
   x.font = '700 36px Share'
   const role = title ? wrap(x, title, width, 2) : []
-  x.font = '400 30px Share'
-  const short = line ? wrap(x, line, width, me ? 2 : 3) : []
+  x.font = '700 34px Share'
+  const short = line ? wrap(x, line, width, 3) : []
   const lead = size * 1.06
   const photo = me ? 140 : 0
   const total =
     photo +
     name.length * lead +
     role.length * 46 +
-    (short.length ? 16 + short.length * 42 : 0)
+    (short.length ? 16 + short.length * 44 : 0)
   let y = (630 - total) / 2
   if (me) {
     x.save()
     x.beginPath()
-    x.roundRect(80, y, 112, 112, 34)
+    x.arc(136, y + 56, 56, 0, Math.PI * 2)
     x.clip()
     cover(x, me, [80, y, 112, 112])
     x.restore()
@@ -185,9 +185,10 @@ export async function shareCard(doc: PageDoc): Promise<Blob> {
     }
   }
   write(name, `700 ${size}px Share`, lead, size * 0.86)
-  write(role, '700 36px Share', 46, 36)
+  x.fillStyle = '#6a6558'
+  write(role, '400 34px Share', 46, 36)
   y += 16
-  x.fillStyle = '#4d4630'
-  write(short, '400 30px Share', 42, 30)
+  x.fillStyle = '#16181d'
+  write(short, '700 34px Share', 44, 34)
   return toJpeg(c, 0.86)
 }

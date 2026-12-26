@@ -21,9 +21,6 @@ export type PageDoc = {
   headline: string
   location: string
   about: string
-  does?: string
-  helps?: string
-  shows?: string
   skills: string[]
   projects: PageProject[]
   proof: PageProof[]

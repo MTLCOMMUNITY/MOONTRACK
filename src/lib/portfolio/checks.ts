@@ -55,7 +55,7 @@ export function checkPf(pf: Pf): PfNote[] {
   if (!pf.headline.trim())
     tip(
       'about',
-      'Add one short line that says what you make and who it is for.'
+      'Add your main line: what you do and who it helps. It is the first thing people read after your name.'
     )
   if (
     pf.level === 'none' &&
@@ -69,7 +69,11 @@ export function checkPf(pf: Pf): PfNote[] {
   open('you', `${pf.name} ${pf.location}`)
 
   const about = pf.about.trim()
-  if (!about) tip('about', 'Say who you are in one or two lines.')
+  if (!about)
+    tip(
+      'about',
+      'Add two or three short lines about how you work, with one real example.'
+    )
   else {
     if (about.length > 300 || about.split(/\s+/).length > 50)
       tip('about', 'Too long. Cut it to 2 or 3 short lines, about 300 letters.')
@@ -78,17 +82,12 @@ export function checkPf(pf: Pf): PfNote[] {
     wording(about).forEach((t) => tip('about', t))
     open('about', about)
   }
-  const more = [pf.does, pf.helps, pf.shows]
-  if (more.some((x) => !x.trim()))
-    tip(
-      'about',
-      'Employers also look for what you do, who you help and your proof. Fill the ones that are true for you.'
-    )
-  for (const x of [pf.headline, ...more].filter((v) => v.trim())) {
-    if (CLAIMS.test(x) || /\b\d+\+?\s*years?\b/i.test(x))
+  const line = pf.headline.trim()
+  if (line) {
+    if (CLAIMS.test(line) || /\b\d+\+?\s*years?\b/i.test(line))
       tip('about', 'You used a number. Keep it only if you can prove it.')
-    wording(x).forEach((t) => tip('about', t))
-    open('about', x)
+    wording(line).forEach((t) => tip('about', t))
+    open('about', line)
   }
   if (pf.skills.length === 0) tip('skills', 'Add a few skills you can explain.')
   open('skills', pf.skills.join(' '))

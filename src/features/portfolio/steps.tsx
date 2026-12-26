@@ -44,7 +44,7 @@ export const PF_STEPS: { id: PfStep; title: string; intro: string }[] = [
     id: 'about',
     title: 'About',
     intro:
-      'Answer four small questions. Together they tell an employer who you are in a few seconds.',
+      'One strong line, then a short paragraph. An employer should understand you in 5 seconds.',
   },
   {
     id: 'projects',
@@ -122,48 +122,40 @@ function TrackAndSkills({ pf, set }: PfStepProps) {
   )
 }
 
-/** Honest examples for each track, so nobody starts from an empty box. */
-const EXAMPLES: Record<Track, [line: string, helps: string, shows: string]> = {
+/** Examples for each track, so nobody starts from an empty box. */
+const EXAMPLES: Record<Track, [line: string, about: string]> = {
   'product-design': [
-    'I design simple phone screens for small shops.',
-    'Small shops and new apps that want more people to finish an order.',
-    'My food app project was tried by 3 friends, and I fixed the pay button after watching them.',
+    'I design simple phone screens that help small shops sell online.',
+    'I sketch first, then test with real people. Three friends tried my food app, and I moved the pay button after watching them.',
   ],
   'web-development': [
-    'I build fast websites for small businesses.',
-    'Shops, schools and churches that need a clear website people can open on a phone.',
-    'My bakery website is live, and you can read the code on GitHub.',
+    'I build fast websites that help small businesses get found.',
+    'I start with the phone view and keep pages light. My bakery website is live, and you can read the code on GitHub.',
   ],
   'data-analysis': [
-    'I turn messy sales sheets into clear charts.',
-    'Small teams that have numbers but do not know what they say.',
-    'My sales report project shows the chart, the data and how I cleaned it.',
+    'I turn messy sales sheets into charts small teams can use.',
+    'I check the numbers before I draw anything. My sales report shows the chart, the data and how I cleaned it.',
   ],
   cybersecurity: [
-    'I help small teams stay safe online.',
-    'Offices and schools that want safer accounts and fewer scam emails.',
-    'I wrote a one page guide on spotting fake emails. You can read it in my projects.',
+    'I help small offices keep their accounts and staff safe online.',
+    'I explain risks in plain words. I wrote a one page guide on spotting fake emails, and it is in my projects.',
   ],
   'digital-marketing': [
-    'I plan posts that help small brands get messages.',
-    'Food, fashion and beauty brands that sell on Instagram and WhatsApp.',
-    'My project shows 12 posts I planned, with the captions I wrote.',
+    'I plan posts that help small brands get more messages.',
+    'I read the comments before I write. My project shows 12 posts I planned, with the captions I wrote.',
   ],
   'ai-automation': [
     'I connect apps so small teams stop copying and pasting.',
-    'Small businesses that still move orders by hand.',
-    'My order form project has a short video that shows it working.',
+    'I ask what people repeat every day, then fix that first. My order form project has a short video that shows it working.',
   ],
   'video-editing': [
-    'I edit short videos for coaches and small brands.',
-    'People who record videos on a phone and need them clean, short and ready to post.',
-    'You can watch 3 of my edits in my projects.',
+    'I edit short videos that help coaches keep people watching.',
+    'I cut the slow parts first, then add captions. You can watch 3 of my edits in my projects.',
   ],
 }
 
 function About({ pf, set }: PfStepProps) {
-  const guide = guideFor(pf.track)
-  const [line, helps, shows] =
+  const [line, short] =
     Object.entries(EXAMPLES).find(([k]) => k === pf.track)?.[1] ??
     EXAMPLES['product-design']
   const first = pf.proof.find((p) => p.what.trim() && p.where.trim())
@@ -182,16 +174,16 @@ function About({ pf, set }: PfStepProps) {
   return (
     <div className='flex flex-col gap-7'>
       <Field
-        label='One line about your work'
-        example={`Shows big under your title. Example: ${line}`}
+        label='Your main line'
+        example={`Say what you do and who it helps. It shows big under your name. Example: ${line}`}
         maxLength={110}
         value={pf.headline}
         onChange={(headline) => set({ headline })}
       />
       <div className='flex flex-col gap-1.5'>
         <Field
-          label='Who are you?'
-          example='One or two lines. Your name and title already show, so say what you care about in your work.'
+          label='About you'
+          example={`Two or three short lines: how you work, and one real thing people can check. Example: ${short}`}
           rows={4}
           maxLength={700}
           value={pf.about}
@@ -223,33 +215,6 @@ function About({ pf, set }: PfStepProps) {
           </div>
         )}
       </div>
-      <Field
-        label='What do you do?'
-        optional
-        example={`Example: ${guide?.does ?? 'Designs app and website screens that are easy to use'}.`}
-        rows={2}
-        maxLength={300}
-        value={pf.does}
-        onChange={(does) => set({ does })}
-      />
-      <Field
-        label='Who do you help?'
-        optional
-        example={`Example: ${helps}`}
-        rows={2}
-        maxLength={300}
-        value={pf.helps}
-        onChange={(helps) => set({ helps })}
-      />
-      <Field
-        label='What is your proof?'
-        optional
-        example={`One real thing people can check. Example: ${shows}`}
-        rows={2}
-        maxLength={300}
-        value={pf.shows}
-        onChange={(shows) => set({ shows })}
-      />
     </div>
   )
 }

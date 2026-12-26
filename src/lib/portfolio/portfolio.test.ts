@@ -162,11 +162,35 @@ describe('the public page', () => {
         ?.show
     ).toBe(true)
   })
-  it('shows what they do, who they help and their proof, only when filled', () => {
-    const h = html(pf({ does: 'I design screens', shows: 'See my app' }))
-    expect(h).toContain('What I do')
-    expect(h).toContain('>Proof<')
-    expect(h).not.toContain('Who I help')
+  it('keeps the agreed order, and lets the first pictured project lead', () => {
+    const h = html(
+      pf({
+        headline: 'I design screens that help shops sell online.',
+        showEmail: true,
+        projects: [
+          { ...blankPfProject(), title: 'Plain one', made: 'x' },
+          { ...blankPfProject(), title: 'Pictured', made: 'y', image: pic },
+        ],
+      })
+    )
+    const order = [
+      '<h1',
+      'class="role"',
+      'class="place"',
+      'class="line"',
+      'Send an email',
+      '<li>Figma',
+      '>Projects<',
+      'Picture of Pictured',
+      'Plain one',
+      '>About me<',
+      '>Experience and practice<',
+      '>Contact Ada<',
+      'behance.net',
+    ].map((x) => h.indexOf(x))
+    expect(order.every((x) => x > 0)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(h).toContain('shops <span>sell online.</span>')
   })
   it('leaves out empty parts', () => {
     const h = html(
@@ -190,7 +214,7 @@ describe('the public page', () => {
       'class="me"',
     ])
       expect(h).not.toContain(gone)
-    expect(h).toContain('class="pic blank"')
+    expect(h).toContain('class="mark"')
   })
   it('cannot be used to run code or load outside pictures', () => {
     const bad = '"><script>alert(1)</script>'

@@ -122,14 +122,10 @@ export type Pf = {
   track: Cv['track']
   level: Level
   location: string
-  /** One short line under the name: what they make and who it is for. */
+  /** The big line in the header: what they do and who it helps. */
   headline: string
   photo: string
-  /** The four parts of the About section. */
   about: string
-  does: string
-  helps: string
-  shows: string
   skills: string[]
   projects: PfProject[]
   proof: PfProof[]
@@ -212,9 +208,6 @@ export function pfFromCv(
     headline: '',
     photo: '',
     about: cv.summary,
-    does: '',
-    helps: '',
-    shows: '',
     skills: cv.skills,
     projects: cv.projects.filter((p) => !isEmptyRow(p)).map(projectFrom),
     proof: cv.jobs.filter((j) => !isEmptyRow(j)).map(proofFrom),
@@ -311,9 +304,6 @@ export function readPf(saved: unknown): Pf {
     headline: text(s.headline, 120),
     photo: text(s.photo, 120),
     about: text(s.about, 700),
-    does: text(s.does, 300),
-    helps: text(s.helps, 300),
-    shows: text(s.shows, 300),
     skills: (Array.isArray(s.skills) ? s.skills : [])
       .map((x) => text(x, 40))
       .filter(Boolean)
@@ -357,11 +347,6 @@ export function toPage(pf: Pf): PageDoc {
     headline: clean(pf.headline),
     location: clean(pf.location),
     about: block(pf.about),
-    ...keep({
-      does: block(pf.does),
-      helps: block(pf.helps),
-      shows: block(pf.shows),
-    }),
     skills: pf.skills.map(clean).filter(Boolean),
     projects: pf.projects
       .filter((p) => clean(p.title))
