@@ -1,22 +1,21 @@
-import { type ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
+import { IconPlus, IconTrash } from '@tabler/icons-react'
 import { GUIDES, guideFor, summaryIdeas } from '@/lib/cv/tracks'
-import {
-  type Cv,
-  LINK_KINDS,
-  blankJob,
-  blankLink,
-  readCv,
-} from '@/lib/cv/types'
+import { type Cv, type Track, blankJob, readCv } from '@/lib/cv/types'
 import { type PfNote, type PfStep } from '@/lib/portfolio/checks'
 import {
   PF_LIMITS,
+  PF_LINKS,
   type Pf,
-  autoHeadline,
+  type PfLink,
+  blankPfLink,
   blankPfProject,
   blankProof,
-  patchHeader,
+  socialProblem,
+  tidySocial,
 } from '@/lib/portfolio/types'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Field, LinkField, Rows } from '@/features/cv/fields'
 import { AUDIENCES, Skills } from '@/features/cv/steps'
@@ -43,8 +42,9 @@ export const PF_STEPS: { id: PfStep; title: string; intro: string }[] = [
   },
   {
     id: 'about',
-    title: 'Headline and about',
-    intro: 'What you do, in words you would use yourself.',
+    title: 'About',
+    intro:
+      'Answer four small questions. Together they tell an employer who you are in a few seconds.',
   },
   {
     id: 'projects',
@@ -60,9 +60,9 @@ export const PF_STEPS: { id: PfStep; title: string; intro: string }[] = [
   },
   {
     id: 'contact',
-    title: 'Contact and links',
+    title: 'Contact',
     intro:
-      'Anyone with your link can open the page, so you choose what shows. Email and WhatsApp stay hidden until you switch them on.',
+      'You choose what shows. LinkedIn and email come first, because employers use them most. Everyone with your link can see what you switch on.',
   },
 ]
 
@@ -83,7 +83,7 @@ function You({ pf, set, folder, tidy }: PfStepProps) {
           example='City and country only, like Lagos, Nigeria'
           maxLength={80}
           value={pf.location}
-          onChange={(location) => set(patchHeader(pf, { location }))}
+          onChange={(location) => set({ location })}
         />
       </div>
       <PictureField
@@ -111,22 +111,61 @@ function TrackAndSkills({ pf, set }: PfStepProps) {
     <Skills
       on='page'
       cv={cv}
-      set={({ track, level, skills }) => {
-        const header = {
+      set={({ track, level, skills }) =>
+        set({
           ...(track === undefined ? {} : { track }),
           ...(level === undefined ? {} : { level }),
-        }
-        set({
-          ...(Object.keys(header).length ? patchHeader(pf, header) : {}),
           ...(skills ? { skills } : {}),
         })
-      }}
+      }
     />
   )
 }
 
+/** Honest examples for each track, so nobody starts from an empty box. */
+const EXAMPLES: Record<Track, [line: string, helps: string, shows: string]> = {
+  'product-design': [
+    'I design simple phone screens for small shops.',
+    'Small shops and new apps that want more people to finish an order.',
+    'My food app project was tried by 3 friends, and I fixed the pay button after watching them.',
+  ],
+  'web-development': [
+    'I build fast websites for small businesses.',
+    'Shops, schools and churches that need a clear website people can open on a phone.',
+    'My bakery website is live, and you can read the code on GitHub.',
+  ],
+  'data-analysis': [
+    'I turn messy sales sheets into clear charts.',
+    'Small teams that have numbers but do not know what they say.',
+    'My sales report project shows the chart, the data and how I cleaned it.',
+  ],
+  cybersecurity: [
+    'I help small teams stay safe online.',
+    'Offices and schools that want safer accounts and fewer scam emails.',
+    'I wrote a one page guide on spotting fake emails. You can read it in my projects.',
+  ],
+  'digital-marketing': [
+    'I plan posts that help small brands get messages.',
+    'Food, fashion and beauty brands that sell on Instagram and WhatsApp.',
+    'My project shows 12 posts I planned, with the captions I wrote.',
+  ],
+  'ai-automation': [
+    'I connect apps so small teams stop copying and pasting.',
+    'Small businesses that still move orders by hand.',
+    'My order form project has a short video that shows it working.',
+  ],
+  'video-editing': [
+    'I edit short videos for coaches and small brands.',
+    'People who record videos on a phone and need them clean, short and ready to post.',
+    'You can watch 3 of my edits in my projects.',
+  ],
+}
+
 function About({ pf, set }: PfStepProps) {
-  const auto = autoHeadline(pf)
+  const guide = guideFor(pf.track)
+  const [line, helps, shows] =
+    Object.entries(EXAMPLES).find(([k]) => k === pf.track)?.[1] ??
+    EXAMPLES['product-design']
   const first = pf.proof.find((p) => p.what.trim() && p.where.trim())
   const ideas = summaryIdeas({
     ...readCv({}),
@@ -138,35 +177,22 @@ function About({ pf, set }: PfStepProps) {
     jobs: first
       ? [{ ...blankJob(), role: first.what, company: first.where }]
       : [],
-  })
+  }).slice(0, 2)
   const n = pf.about.trim().length
   return (
-    <div className='flex flex-col gap-6'>
-      <div className='flex flex-col items-start gap-2'>
-        <div className='w-full'>
-          <Field
-            label='Headline'
-            example='Example: Junior Product Designer in Lagos'
-            maxLength={100}
-            value={pf.headline}
-            onChange={(headline) => set({ headline })}
-          />
-        </div>
-        {auto && pf.headline !== auto && (
-          <button
-            type='button'
-            onClick={() => set({ headline: auto })}
-            className='min-h-10 rounded-full border bg-white px-4 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-gold'
-          >
-            Use “{auto}”
-          </button>
-        )}
-      </div>
+    <div className='flex flex-col gap-7'>
+      <Field
+        label='One line about your work'
+        example={`Shows big under your title. Example: ${line}`}
+        maxLength={110}
+        value={pf.headline}
+        onChange={(headline) => set({ headline })}
+      />
       <div className='flex flex-col gap-1.5'>
         <Field
-          label='Short about'
-          example='Two or three simple lines. What do you make, and what do you use?'
-          rows={5}
+          label='Who are you?'
+          example='One or two lines. Your name and title already show, so say what you care about in your work.'
+          rows={4}
           maxLength={700}
           value={pf.about}
           onChange={(about) => set({ about })}
@@ -179,14 +205,8 @@ function About({ pf, set }: PfStepProps) {
         >
           {n} of about 300 letters
         </p>
-      </div>
-      {!pf.about.trim() && ideas.length > 0 && (
-        <div className='flex flex-col gap-3'>
-          <p className='text-sm text-muted-foreground'>
-            Need a start? These use only what you typed. Pick one, then change
-            it until every word is true for you.
-          </p>
-          <div className='grid gap-3 md:grid-cols-2'>
+        {!pf.about.trim() && ideas.length > 0 && (
+          <div className='mt-2 grid gap-3 md:grid-cols-2'>
             {ideas.map((idea) => (
               <button
                 key={idea}
@@ -196,13 +216,40 @@ function About({ pf, set }: PfStepProps) {
               >
                 {idea}
                 <span className='mt-2 block font-semibold text-gold'>
-                  Use this
+                  Start with this
                 </span>
               </button>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
+      <Field
+        label='What do you do?'
+        optional
+        example={`Example: ${guide?.does ?? 'Designs app and website screens that are easy to use'}.`}
+        rows={2}
+        maxLength={300}
+        value={pf.does}
+        onChange={(does) => set({ does })}
+      />
+      <Field
+        label='Who do you help?'
+        optional
+        example={`Example: ${helps}`}
+        rows={2}
+        maxLength={300}
+        value={pf.helps}
+        onChange={(helps) => set({ helps })}
+      />
+      <Field
+        label='What is your proof?'
+        optional
+        example={`One real thing people can check. Example: ${shows}`}
+        rows={2}
+        maxLength={300}
+        value={pf.shows}
+        onChange={(shows) => set({ shows })}
+      />
     </div>
   )
 }
@@ -225,7 +272,7 @@ function Projects({ pf, set, notes, folder, tidy }: PfStepProps) {
         <>
           <PictureField
             label='Picture'
-            hint='A clear screenshot works best. Without one, the card shows the project name on a plain colour.'
+            hint='A clear screenshot works best. Without one, the card still looks complete.'
             use='project'
             value={p.image}
             folder={folder}
@@ -291,8 +338,8 @@ function Projects({ pf, set, notes, folder, tidy }: PfStepProps) {
             onChange={(tools) => edit({ tools })}
           />
           <LinkField
-            label='Link to see it'
-            example={`This becomes the View project button. Example: ${eg.link}`}
+            label='Link to see it (optional)'
+            example={`Adds a View project button. No link? Leave it empty and the button stays off. Example: ${eg.link}`}
             value={p.link}
             onChange={(link) => edit({ link })}
           />
@@ -384,31 +431,184 @@ function Show({
   )
 }
 
-function Contact({ pf, set, notes }: PfStepProps) {
-  const next =
-    LINK_KINDS.find((k) => !pf.links.some((l) => l.kind === k)) ?? 'Other'
+const box = 'flex flex-col gap-3 rounded-3xl border bg-white p-4 sm:p-5'
+
+/** One place, such as LinkedIn: the link, and whether it shows. */
+function LinkCard({
+  link,
+  eg,
+  onChange,
+  onRemove,
+}: {
+  link: PfLink
+  eg: string
+  onChange: (patch: Partial<PfLink>) => void
+  onRemove?: () => void
+}) {
+  const [left, setLeft] = useState(link.url !== '')
+  const site = !PF_LINKS.find((p) => p.kind === link.kind)?.site
+  const name = site
+    ? link.kind === 'Portfolio'
+      ? 'Another website'
+      : 'Other link'
+    : link.kind
   return (
-    <div className='flex flex-col gap-8'>
-      <div className='grid gap-4 md:grid-cols-2'>
-        <div className='flex flex-col gap-3 rounded-3xl border bg-white p-4 sm:p-5'>
+    <div className={box}>
+      <div className='flex items-start gap-2'>
+        <div className='min-w-0 flex-1'>
           <Field
-            label='Email'
-            example='Example: adaezeokafor@gmail.com'
+            label={name}
+            example={`Example: ${eg}`}
             type='text'
-            inputMode='email'
-            autoComplete='email'
+            inputMode='url'
+            autoComplete='off'
             autoCapitalize='none'
-            maxLength={160}
-            value={pf.email}
-            onChange={(email) => set({ email })}
-          />
-          <Show
-            label='Show an email button'
-            on={pf.showEmail}
-            onChange={(showEmail) => set({ showEmail })}
+            maxLength={300}
+            value={link.url}
+            error={
+              left && link.show ? socialProblem(link.kind, link.url) : null
+            }
+            onChange={(url) => onChange({ url })}
+            onLeave={() => {
+              setLeft(true)
+              const url = tidySocial(link.kind, link.url)
+              if (url !== link.url) onChange({ url })
+            }}
           />
         </div>
-        <div className='flex flex-col gap-3 rounded-3xl border bg-white p-4 sm:p-5'>
+        {onRemove && (
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon'
+            className='mt-6 -mr-2 size-11 text-muted-foreground'
+            aria-label={`Remove ${name}`}
+            onClick={onRemove}
+          >
+            <IconTrash />
+          </Button>
+        )}
+      </div>
+      {link.url.trim() && (
+        <Show
+          label={`Show ${name}`}
+          on={link.show}
+          onChange={(show) => onChange({ show })}
+        />
+      )}
+    </div>
+  )
+}
+
+function Contact({ pf, set }: PfStepProps) {
+  // LinkedIn always has a box. It joins the list once they type in it.
+  const [spare] = useState(() => blankPfLink('LinkedIn'))
+  const linkedin = pf.links.find((l) => l.kind === 'LinkedIn') ?? spare
+  const others = pf.links.filter((l) => l.id !== linkedin.id)
+  const edit = (id: string, patch: Partial<PfLink>) =>
+    set({
+      links: pf.links.some((l) => l.id === id)
+        ? pf.links.map((l) => (l.id === id ? { ...l, ...patch } : l))
+        : [{ ...spare, ...patch }, ...pf.links],
+    })
+  const egFor = (kind: string) =>
+    PF_LINKS.find((p) => p.kind === kind)?.eg ?? ''
+  const free = PF_LINKS.filter(
+    (p) =>
+      p.kind !== 'LinkedIn' &&
+      (p.kind === 'Other' || !others.some((l) => l.kind === p.kind))
+  )
+  return (
+    <div className='flex flex-col gap-8'>
+      <section className='flex flex-col gap-4'>
+        <h2 className='text-lg font-bold'>Main contact</h2>
+        <div className='grid items-start gap-4 md:grid-cols-2'>
+          <LinkCard
+            key={linkedin.id}
+            link={linkedin}
+            eg={egFor('LinkedIn')}
+            onChange={(patch) => edit(linkedin.id, patch)}
+          />
+          <div className={box}>
+            <Field
+              label='Email'
+              example='Example: adaezeokafor@gmail.com'
+              type='text'
+              inputMode='email'
+              autoComplete='email'
+              autoCapitalize='none'
+              maxLength={160}
+              value={pf.email}
+              onChange={(email) => set({ email })}
+            />
+            <Show
+              label='Show email'
+              on={pf.showEmail}
+              onChange={(showEmail) => set({ showEmail })}
+            />
+          </div>
+        </div>
+      </section>
+      <section className='flex flex-col gap-4'>
+        <div>
+          <h2 className='text-lg font-bold'>
+            Other places{' '}
+            <span className='font-normal text-muted-foreground'>
+              (optional)
+            </span>
+          </h2>
+          <p className='text-sm text-muted-foreground'>
+            Add only pages that show your work.
+          </p>
+        </div>
+        {others.length > 0 && (
+          <div className='grid items-start gap-4 md:grid-cols-2'>
+            {others.map((l) => (
+              <LinkCard
+                key={l.id}
+                link={l}
+                eg={egFor(l.kind)}
+                onChange={(patch) => edit(l.id, patch)}
+                onRemove={() =>
+                  set({ links: pf.links.filter((x) => x.id !== l.id) })
+                }
+              />
+            ))}
+          </div>
+        )}
+        {pf.links.length < PF_LIMITS.links && (
+          <div className='flex flex-wrap gap-2'>
+            {free.map((p) => (
+              <button
+                key={p.kind}
+                type='button'
+                aria-label={`Add ${p.kind}`}
+                onClick={() =>
+                  set({ links: [...pf.links, blankPfLink(p.kind)] })
+                }
+                className='flex min-h-11 items-center gap-1.5 rounded-full border bg-white px-4 text-sm font-semibold outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-gold'
+              >
+                <IconPlus size={16} />
+                {p.kind === 'Portfolio' ? 'Another website' : p.kind}
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+      <section className='flex flex-col gap-4'>
+        <div>
+          <h2 className='text-lg font-bold'>
+            WhatsApp{' '}
+            <span className='font-normal text-muted-foreground'>
+              (optional)
+            </span>
+          </h2>
+          <p className='text-sm text-muted-foreground'>
+            Most employers use LinkedIn or email. Your number stays hidden
+            unless you switch it on.
+          </p>
+        </div>
+        <div className={cn(box, 'md:max-w-md')}>
           <Field
             label='WhatsApp number'
             example='Example: +234 803 000 0000'
@@ -420,59 +620,12 @@ function Contact({ pf, set, notes }: PfStepProps) {
             onChange={(whatsapp) => set({ whatsapp })}
           />
           <Show
-            label='Show a WhatsApp button'
+            label='Show WhatsApp'
             on={pf.showWhatsapp}
             onChange={(showWhatsapp) => set({ showWhatsapp })}
           />
         </div>
-      </div>
-      <div className='flex flex-col gap-4'>
-        <div>
-          <h2 className='text-lg font-bold'>Links</h2>
-          <p className='text-sm text-muted-foreground'>
-            These always show, because they are your proof.
-          </p>
-        </div>
-        <Rows
-          items={pf.links}
-          onChange={(links) => set({ links })}
-          blank={() => blankLink(next)}
-          max={PF_LIMITS.links}
-          noun='Link'
-          addLabel={pf.links.length ? 'Add another link' : 'Add a link'}
-          title={(l) => l.kind}
-          notes={notes}
-        >
-          {(l, edit) => (
-            <>
-              <div className='flex flex-col gap-1.5 sm:max-w-xs'>
-                <label
-                  htmlFor={`kind-${l.id}`}
-                  className='text-sm font-semibold'
-                >
-                  Type
-                </label>
-                <select
-                  id={`kind-${l.id}`}
-                  value={l.kind}
-                  onChange={(e) => edit({ kind: e.target.value })}
-                  className='h-12 rounded-2xl border border-input bg-white px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-gold md:text-sm'
-                >
-                  {LINK_KINDS.map((k) => (
-                    <option key={k}>{k}</option>
-                  ))}
-                </select>
-              </div>
-              <LinkField
-                label='Link'
-                example='Open it in your browser first, then copy the address. Example: linkedin.com/in/yourname'
-                value={l.url}
-                onChange={(url) => edit({ url })}
-              />
-            </>
-          )}
-        </Rows>
-      </div>
+      </section>
     </div>
   )
 }

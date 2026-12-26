@@ -115,7 +115,7 @@ function wrap(
     : out
 }
 
-/** The picture WhatsApp shows with the link: their name, their title and their first project picture. */
+/** The picture WhatsApp shows with the link: their photo, name, title, short line and first project picture. */
 export async function shareCard(doc: PageDoc): Promise<Blob> {
   const fonts = [
     ['regular', '400'],
@@ -128,22 +128,24 @@ export async function shareCard(doc: PageDoc): Promise<Blob> {
   })
   await Promise.all(fonts)
   const { c, x } = board(1200, 630)
-  x.fillStyle = '#fbf1d8'
+  x.fillStyle = '#f8dfa0'
   x.fillRect(0, 0, 1200, 630)
   const path = doc.projects.find((p) => p.image)?.image
-  const pic = path ? await load(pictureUrl(path)).catch(() => null) : null
+  const get = (p?: string) =>
+    p ? load(pictureUrl(p)).catch(() => null) : Promise.resolve(null)
+  const [pic, me] = await Promise.all([get(path), get(doc.photo)])
   if (pic) {
     x.save()
     x.beginPath()
-    x.roundRect(660, 95, 640, 440, 28)
+    x.roundRect(680, 75, 620, 480, 36)
     x.clip()
-    cover(x, pic, [660, 95, 640, 440])
+    cover(x, pic, [680, 75, 620, 480])
     x.restore()
   }
-  const width = pic ? 540 : 1040
-  x.fillStyle = '#111624'
+  const width = pic ? 550 : 1040
+  x.fillStyle = '#1c1f26'
   x.textBaseline = 'alphabetic'
-  let size = 84
+  let size = pic ? 80 : 108
   let name: string[]
   do {
     size -= 4
@@ -153,32 +155,39 @@ export async function shareCard(doc: PageDoc): Promise<Blob> {
     size > 44 &&
     (name.length > 2 || name.some((l) => x.measureText(l).width > width))
   )
-  const { head, place } = headerLines(doc)
-  const nameLead = size * 1.08
-  x.font = '700 34px Share'
-  const role = head ? wrap(x, head, width, 2) : []
+  const { title, line } = headerLines(doc)
+  x.font = '700 36px Share'
+  const role = title ? wrap(x, title, width, 2) : []
+  x.font = '400 30px Share'
+  const short = line ? wrap(x, line, width, me ? 2 : 3) : []
+  const lead = size * 1.06
+  const photo = me ? 140 : 0
   const total =
-    name.length * nameLead + 44 + role.length * 44 + (place ? 44 : 0)
-  let y = (630 - total) / 2 + size * 0.8
-  x.font = `700 ${size}px Share`
-  for (const l of name) {
-    x.fillText(l, 80, y)
-    y += nameLead
+    photo +
+    name.length * lead +
+    role.length * 46 +
+    (short.length ? 16 + short.length * 42 : 0)
+  let y = (630 - total) / 2
+  if (me) {
+    x.save()
+    x.beginPath()
+    x.roundRect(80, y, 112, 112, 34)
+    x.clip()
+    cover(x, me, [80, y, 112, 112])
+    x.restore()
+    y += photo
   }
-  x.fillStyle = '#e2b655'
-  x.beginPath()
-  x.roundRect(80, y - size * 0.62, 88, 10, 5)
-  x.fill()
-  y += 24
-  x.fillStyle = '#4a4f59'
-  x.font = '700 34px Share'
-  for (const l of role) {
-    x.fillText(l, 80, y)
-    y += 44
+  const write = (list: string[], font: string, step: number, up: number) => {
+    x.font = font
+    for (const l of list) {
+      x.fillText(l, 80, y + up)
+      y += step
+    }
   }
-  if (place) {
-    x.font = '400 28px Share'
-    x.fillText(place, 80, y)
-  }
+  write(name, `700 ${size}px Share`, lead, size * 0.86)
+  write(role, '700 36px Share', 46, 36)
+  y += 16
+  x.fillStyle = '#4d4630'
+  write(short, '400 30px Share', 42, 30)
   return toJpeg(c, 0.86)
 }

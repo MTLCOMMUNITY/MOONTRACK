@@ -8,9 +8,11 @@ import {
   blankPfProject,
   hasCv,
   isLive,
-  patchHeader,
   pfFromCv,
   readPf,
+  socialProblem,
+  tidySocial,
+  blankPfLink,
   slugFor,
   toPage,
   waNumber,
@@ -61,7 +63,7 @@ describe('from the CV', () => {
     const p = pf()
     expect(p).toMatchObject({
       name: 'Ada Obi',
-      headline: 'Junior Product Designer in Lagos',
+      headline: '',
       skills: ['Figma'],
       email: 'ada@x.com',
       whatsapp: '0803 000 0000',
@@ -109,14 +111,12 @@ describe('from the CV', () => {
     ])
     expect(more.pf.about).toBe('My own words')
   })
-  it('keeps the headline in step until they write their own', () => {
-    expect(patchHeader(pf(), { level: 'aspiring' }).headline).toBe(
-      'Aspiring Product Designer in Lagos'
+  it('drops the old automatic headline, and keeps one they wrote', () => {
+    const old = { ...pf(), headline: 'Junior Product Designer in Lagos' }
+    expect(readPf(old).headline).toBe('')
+    expect(readPf({ ...old, headline: 'I design apps' }).headline).toBe(
+      'I design apps'
     )
-    expect(
-      patchHeader(pf({ headline: 'I design apps' }), { level: 'aspiring' })
-        .headline
-    ).toBeUndefined()
   })
 })
 
@@ -127,6 +127,46 @@ describe('the public page', () => {
     const on = html(pf({ showEmail: true, showWhatsapp: true }))
     expect(on).toContain('https://wa.me/2348030000000')
     expect(on).toContain('mailto:ada@x.com')
+  })
+  it('puts LinkedIn first, then email, and WhatsApp last', () => {
+    const link = (kind: string, url: string, show = true) => ({
+      ...blankPfLink(kind),
+      url,
+      show,
+    })
+    const all = pf({
+      showEmail: true,
+      showWhatsapp: true,
+      links: [
+        link('X', 'x.com/ada'),
+        link('Instagram', 'instagram.com/hidden', false),
+        link('GitHub', 'github.com/ada'),
+        link('LinkedIn', 'linkedin.com/in/ada'),
+      ],
+    })
+    const h = html(all)
+    const order = [
+      'linkedin.com/in/ada',
+      'mailto:ada@x.com',
+      'github.com/ada',
+      'x.com/ada',
+      'wa.me/234',
+    ].map((x) => h.indexOf(x))
+    expect(order.every((x) => x > 0)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(h).not.toContain('instagram.com')
+    expect(readPf(JSON.parse(JSON.stringify(all))).links[1]?.show).toBe(false)
+    // Links saved before the switch existed were always shown.
+    expect(
+      readPf({ links: [{ kind: 'GitHub', url: 'github.com/a' }] }).links[0]
+        ?.show
+    ).toBe(true)
+  })
+  it('shows what they do, who they help and their proof, only when filled', () => {
+    const h = html(pf({ does: 'I design screens', shows: 'See my app' }))
+    expect(h).toContain('What I do')
+    expect(h).toContain('>Proof<')
+    expect(h).not.toContain('Who I help')
   })
   it('leaves out empty parts', () => {
     const h = html(
@@ -143,10 +183,10 @@ describe('the public page', () => {
       'Experience and practice',
       'aria-label="About"',
       'aria-label="Links"',
+      'aria-label="Contact"',
       'View project',
       'What changed',
-      'For:',
-      'Tools:',
+      'Made for:',
       'class="me"',
     ])
       expect(h).not.toContain(gone)
@@ -179,28 +219,31 @@ describe('the public page', () => {
     expect(h).not.toMatch(/border(-top|-bottom)?:\s*\d/)
     expect(h.length).toBeLessThan(12_000)
   })
-  it('has what WhatsApp needs to show a picture', () => {
-    const h = html(pf(), { share: pic })
-    expect(h).toContain(
-      `<meta property="og:image" content="https://s.co/${pic}">`
+  it('has what WhatsApp, LinkedIn and X need to show a picture', () => {
+    const h = html(pf({ headline: 'I design apps for shops' }), { share: pic })
+    const tag = (name: string) =>
+      h.match(new RegExp(`(?:property|name)="${name}" content="([^"]*)"`))?.[1]
+    expect(tag('og:title')).toBe('Ada Obi, Junior Product Designer')
+    expect(tag('twitter:title')).toBe(tag('og:title'))
+    expect(tag('og:description')).toBe('I design apps for shops')
+    expect(tag('og:url')).toBe('https://m.com/p/ada')
+    expect(tag('og:image')).toMatch(
+      /^https:\/\/m\.com\/p\/ada\/card\.jpg\?v=\w+$/
     )
-    expect(h).toContain(
-      '<meta property="og:title" content="Ada Obi, Junior Product Designer in Lagos">'
-    )
+    expect(tag('twitter:image')).toBe(tag('og:image'))
+    expect(tag('twitter:card')).toBe('summary_large_image')
   })
-  it('does not repeat the title or place', () => {
-    expect(headerLines(toPage(pf()))).toEqual({
-      head: 'Junior Product Designer in Lagos',
-      title: '',
-      place: '',
-    })
-    expect(headerLines(toPage(pf({ headline: 'I make simple apps' })))).toEqual(
-      {
-        head: 'I make simple apps',
-        title: 'Junior Product Designer',
-        place: 'Lagos, Nigeria',
-      }
-    )
+  it('never says the title and place twice, even on pages published before', () => {
+    const doc = toPage(pf())
+    const want = {
+      title: 'Junior Product Designer',
+      place: 'Lagos, Nigeria',
+      line: '',
+    }
+    expect(headerLines(doc)).toEqual(want)
+    expect(
+      headerLines({ ...doc, headline: 'Junior Product Designer in Lagos' })
+    ).toEqual(want)
   })
   it('knows when the page online is out of date', () => {
     const p = pf()
@@ -248,9 +291,10 @@ describe('checks', () => {
         })
       )
     ).toMatch(/made up/)
+    // A project without a link is complete, so nobody is told off for it.
     expect(
       says(pf({ projects: [{ ...blankPfProject(), title: 'x', made: 'y' }] }))
-    ).toMatch(/No link yet/)
+    ).not.toMatch(/link yet|View project/)
     expect(says(pf({ about: 'word '.repeat(70) }))).toMatch(/Too long/)
   })
   it('reads WhatsApp numbers the way people type them', () => {
@@ -264,6 +308,30 @@ describe('checks', () => {
       expect(waNumber(n)).toBe('2348030000000')
     expect(waNumber('+44 7700 900123')).toBe('447700900123')
     for (const n of ['', '12345', 'abc', '0803']) expect(waNumber(n)).toBeNull()
+  })
+  it('turns a user name into a link, and catches the wrong site', () => {
+    expect(tidySocial('Instagram', '@ada.obi')).toBe(
+      'https://www.instagram.com/ada.obi'
+    )
+    expect(tidySocial('LinkedIn', 'ada-obi')).toBe(
+      'https://www.linkedin.com/in/ada-obi'
+    )
+    expect(tidySocial('X', 'x.com/ada')).toBe('https://x.com/ada')
+    expect(tidySocial('Other', 'ada.com')).toBe('https://ada.com')
+    expect(socialProblem('LinkedIn', 'facebook.com/ada')).toMatch(
+      /not a LinkedIn link/
+    )
+    expect(socialProblem('LinkedIn', 'linkedin.com')).toMatch(/your own page/)
+    expect(socialProblem('LinkedIn', 'ng.linkedin.com/in/ada')).toBeNull()
+    const bad = { ...blankPfLink('LinkedIn'), url: 'facebook.com/ada' }
+    expect(checkPf(pf({ links: [bad] })).some((n) => n.level === 'fix')).toBe(
+      true
+    )
+    expect(
+      checkPf(pf({ links: [{ ...bad, show: false }] })).some(
+        (n) => n.level === 'fix'
+      )
+    ).toBe(false)
   })
   it('makes clean links and opens broken drafts', () => {
     expect(slugFor('Olùwaṣẹ́gun  Ade-Bello')).toBe('oluwasegunadebello')

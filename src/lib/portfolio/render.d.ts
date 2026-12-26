@@ -21,6 +21,9 @@ export type PageDoc = {
   headline: string
   location: string
   about: string
+  does?: string
+  helps?: string
+  shows?: string
   skills: string[]
   projects: PageProject[]
   proof: PageProof[]
@@ -31,10 +34,12 @@ export type PageDoc = {
   share?: string
 }
 export function headerLines(doc: PageDoc): {
-  head: string
   title: string
   place: string
+  line: string
 }
+export function shareWords(doc: PageDoc): { title: string; text: string }
+export function sharePicture(doc: PageDoc): string
 export function renderPortfolio(
   doc: PageDoc,
   o: { url: string; picture: (path: string) => string }

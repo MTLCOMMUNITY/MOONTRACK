@@ -36,6 +36,10 @@
   ],
   "rewrites": [
     {
+      "source": "/p/:slug/card.jpg",
+      "destination": "/api/portfolio?slug=:slug&card=1"
+    },
+    {
       "source": "/p/:slug",
       "destination": "/api/portfolio?slug=:slug"
     },

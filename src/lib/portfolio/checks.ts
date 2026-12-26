@@ -1,8 +1,8 @@
 import { CLAIMS, LONG_NUMBER, SENSITIVE, wording } from '@/lib/cv/checks'
 import { linkProblem } from '@/lib/cv/text'
-import { guideFor, titleFor } from '@/lib/cv/tracks'
+import { guideFor } from '@/lib/cv/tracks'
 import { isEmptyRow } from '@/lib/cv/types'
-import { type Pf, waNumber } from './types'
+import { type Pf, socialProblem, waNumber } from './types'
 
 export type PfStep =
   | 'you'
@@ -52,18 +52,10 @@ export function checkPf(pf: Pf): PfNote[] {
   if (pf.name.trim().length < 2) fix('you', 'Add your name.')
   if (!guideFor(pf.track)) fix('skills', 'Choose your track.')
   if (!pf.location.trim()) tip('you', 'Add your city and country.')
-  if (!pf.headline.trim()) tip('about', 'Add a headline.')
-  const role = guideFor(pf.track)?.role ?? ''
-  const title = titleFor(pf)
-  if (
-    role &&
-    title !== role &&
-    pf.headline.toLowerCase().includes(role.toLowerCase()) &&
-    !/\b(junior|aspiring)\b/i.test(pf.headline)
-  )
+  if (!pf.headline.trim())
     tip(
       'about',
-      `Your title is ${title}, but your headline leaves out the first word. Make them match.`
+      'Add one short line that says what you make and who it is for.'
     )
   if (
     pf.level === 'none' &&
@@ -75,10 +67,9 @@ export function checkPf(pf: Pf): PfNote[] {
       'You have not added any work yet. Choose Junior or Aspiring so your title does not claim too much.'
     )
   open('you', `${pf.name} ${pf.location}`)
-  open('about', pf.headline)
 
   const about = pf.about.trim()
-  if (!about) tip('about', 'Add two or three simple lines about what you make.')
+  if (!about) tip('about', 'Say who you are in one or two lines.')
   else {
     if (about.length > 300 || about.split(/\s+/).length > 50)
       tip('about', 'Too long. Cut it to 2 or 3 short lines, about 300 letters.')
@@ -86,6 +77,18 @@ export function checkPf(pf: Pf): PfNote[] {
       tip('about', 'You used a number. Keep it only if you can prove it.')
     wording(about).forEach((t) => tip('about', t))
     open('about', about)
+  }
+  const more = [pf.does, pf.helps, pf.shows]
+  if (more.some((x) => !x.trim()))
+    tip(
+      'about',
+      'Employers also look for what you do, who you help and your proof. Fill the ones that are true for you.'
+    )
+  for (const x of [pf.headline, ...more].filter((v) => v.trim())) {
+    if (CLAIMS.test(x) || /\b\d+\+?\s*years?\b/i.test(x))
+      tip('about', 'You used a number. Keep it only if you can prove it.')
+    wording(x).forEach((t) => tip('about', t))
+    open('about', x)
   }
   if (pf.skills.length === 0) tip('skills', 'Add a few skills you can explain.')
   open('skills', pf.skills.join(' '))
@@ -109,12 +112,6 @@ export function checkPf(pf: Pf): PfNote[] {
         p.id
       )
     link('projects', p.link, p.id)
-    if (!p.link.trim())
-      tip(
-        'projects',
-        'No link yet, so the View project button will not show. Add one if you can.',
-        p.id
-      )
     if (!p.image)
       tip(
         'projects',
@@ -157,12 +154,29 @@ export function checkPf(pf: Pf): PfNote[] {
       'contact',
       'This WhatsApp number does not look right. Try it with the country code, like +234 803 000 0000, or switch it off.'
     )
-  for (const l of pf.links.filter((x) => x.url.trim()))
-    link('contact', l.url, l.id)
-  if (!pf.showEmail && !pf.showWhatsapp)
+  // A link that is switched off cannot break the page, so it never stops publishing.
+  const links = pf.links.filter((l) => l.show && l.url.trim())
+  for (const l of links) {
+    const text = socialProblem(l.kind, l.url)
+    if (text)
+      notes.push({
+        level: 'fix',
+        step: 'contact',
+        text,
+        row: l.id,
+        inline: true,
+      })
+  }
+  if (!pf.showEmail && !links.some((l) => l.kind === 'LinkedIn'))
     tip(
       'contact',
-      'No contact button will show. Turn on email or WhatsApp if you want people to reach you.'
+      'Add your LinkedIn or switch on your email, so employers can reach you.'
     )
-  return notes
+  // The same advice can come from several boxes. Say it once.
+  return notes.filter(
+    (n, i) =>
+      notes.findIndex(
+        (m) => m.step === n.step && m.text === n.text && m.row === n.row
+      ) === i
+  )
 }
