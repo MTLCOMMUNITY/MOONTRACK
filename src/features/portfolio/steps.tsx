@@ -176,13 +176,14 @@ function About({ pf, set }: PfStepProps) {
       <Field
         label='Your main line'
         example={`Say what you do and who it helps. It shows big under your name. Example: ${line}`}
+        rows={2}
         maxLength={110}
         value={pf.headline}
         onChange={(headline) => set({ headline })}
       />
       <div className='flex flex-col gap-1.5'>
         <Field
-          label='About you'
+          label='Short paragraph about you'
           example={`Two or three short lines: how you work, and one real thing people can check. Example: ${short}`}
           rows={4}
           maxLength={700}

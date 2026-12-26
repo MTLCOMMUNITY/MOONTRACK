@@ -156,16 +156,16 @@ export async function shareCard(doc: PageDoc): Promise<Blob> {
     (name.length > 2 || name.some((l) => x.measureText(l).width > width))
   )
   const { title, line } = headerLines(doc)
-  x.font = '700 36px Share'
+  x.font = '700 38px Share'
   const role = title ? wrap(x, title, width, 2) : []
-  x.font = '700 34px Share'
+  x.font = '400 34px Share'
   const short = line ? wrap(x, line, width, 3) : []
   const lead = size * 1.06
   const photo = me ? 140 : 0
   const total =
     photo +
     name.length * lead +
-    role.length * 46 +
+    role.length * 48 +
     (short.length ? 16 + short.length * 44 : 0)
   let y = (630 - total) / 2
   if (me) {
@@ -185,10 +185,9 @@ export async function shareCard(doc: PageDoc): Promise<Blob> {
     }
   }
   write(name, `700 ${size}px Share`, lead, size * 0.86)
-  x.fillStyle = '#6a6558'
-  write(role, '400 34px Share', 46, 36)
+  write(role, '700 38px Share', 48, 38)
   y += 16
-  x.fillStyle = '#16181d'
-  write(short, '700 34px Share', 44, 34)
+  x.fillStyle = '#5d594e'
+  write(short, '400 34px Share', 44, 34)
   return toJpeg(c, 0.86)
 }
