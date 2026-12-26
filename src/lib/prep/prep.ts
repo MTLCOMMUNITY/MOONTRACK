@@ -135,8 +135,12 @@ export function startAnswers(s: Start, me: Me): Answer[] {
         : 'Say one price and what is inside it. Agree how many changes, and ask for part of the money before you start.',
       points: job
         ? list([
-            !!s.pay && `Their post says: ${clean(s.pay)}`,
+            s.pay
+              ? `Their post says: ${clean(s.pay)}`
+              : 'If the post does not show the pay, I ask first: What range do you have for this role?',
             'My range: [lowest you will accept] to [the number you want], every month',
+            !s.pay &&
+              'If they want my number first: I say my range and stop talking',
             'Why this range: [what similar roles pay, or what you can already do]',
             'What I say next: I am open to talk once I know the full work',
             s.abroad

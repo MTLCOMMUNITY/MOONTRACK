@@ -44,6 +44,32 @@
     />
 
     <meta name="theme-color" content="#fff" />
+
+    <!-- A loading circle while the app downloads, so the screen is never empty. -->
+    <style>
+      #root:empty,
+      .mt-boot {
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+      }
+      #root:empty::before,
+      .mt-boot::before {
+        content: '';
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 3px solid #f3e3bd;
+        border-top-color: #b98a2f;
+        animation: mt-boot 0.8s linear infinite;
+      }
+      @keyframes mt-boot {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
   </head>
 
   <body>

@@ -46,3 +46,8 @@ export function BuilderLoading({
     </>
   )
 }
+
+/** The same circle index.html shows, while we check who is signed in. */
+export function AppLoading() {
+  return <div className='mt-boot' role='status' aria-label='Loading' />
+}

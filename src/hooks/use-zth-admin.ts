@@ -49,6 +49,8 @@ export type LinkRun = {
   checked: number
   hidden: number
   unsure: number
+  rechecked: number
+  note: string | null
 }
 
 export type ResearchRun = {
@@ -74,7 +76,7 @@ export function useZthAdmin() {
             .order('created_at', { ascending: false }),
           supabase
             .from('zth_link_runs')
-            .select('finished_at, checked, hidden, unsure')
+            .select('finished_at, checked, hidden, unsure, rechecked, note')
             .order('finished_at', { ascending: false })
             .limit(1),
           supabase
