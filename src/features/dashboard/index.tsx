@@ -22,6 +22,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
+import { ZeroToHiredHomeLine } from '@/features/zero-to-hired/home-line'
 
 const LINK_BASE = 'https://moontechlife.com/scholarship?ref='
 
@@ -161,6 +162,10 @@ export function Dashboard() {
             </p>
           )}
         </header>
+
+        <ZeroToHiredHomeLine
+          userId={currentUser.isAdmin ? '' : currentUser.id}
+        />
 
         {/* Link + owed */}
         <section className='grid gap-5 lg:grid-cols-3'>
