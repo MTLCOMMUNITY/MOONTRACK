@@ -35,6 +35,7 @@ import { Route as AuthenticatedHistoryIndexRouteImport } from './routes/_authent
 import { Route as AuthenticatedEarningsIndexRouteImport } from './routes/_authenticated/earnings/index'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard/index'
 import { Route as AuthenticatedBankIndexRouteImport } from './routes/_authenticated/bank/index'
+import { Route as AuthenticatedZeroToHiredCvRouteImport } from './routes/_authenticated/zero-to-hired/cv'
 import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
@@ -188,6 +189,12 @@ const AuthenticatedBankIndexRoute = AuthenticatedBankIndexRouteImport.update({
   path: '/bank/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedZeroToHiredCvRoute =
+  AuthenticatedZeroToHiredCvRouteImport.update({
+    id: '/zero-to-hired/cv',
+    path: '/zero-to-hired/cv',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSettingsNotificationsRoute =
   AuthenticatedSettingsNotificationsRouteImport.update({
     id: '/notifications',
@@ -297,6 +304,7 @@ export interface FileRoutesByFullPath {
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/zero-to-hired/cv': typeof AuthenticatedZeroToHiredCvRoute
   '/bank/': typeof AuthenticatedBankIndexRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/earnings/': typeof AuthenticatedEarningsIndexRoute
@@ -335,6 +343,7 @@ export interface FileRoutesByTo {
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/zero-to-hired/cv': typeof AuthenticatedZeroToHiredCvRoute
   '/bank': typeof AuthenticatedBankIndexRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/earnings': typeof AuthenticatedEarningsIndexRoute
@@ -377,6 +386,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/_authenticated/zero-to-hired/cv': typeof AuthenticatedZeroToHiredCvRoute
   '/_authenticated/bank/': typeof AuthenticatedBankIndexRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/_authenticated/earnings/': typeof AuthenticatedEarningsIndexRoute
@@ -419,6 +429,7 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/appearance'
     | '/settings/notifications'
+    | '/zero-to-hired/cv'
     | '/bank/'
     | '/dashboard/'
     | '/earnings/'
@@ -457,6 +468,7 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/appearance'
     | '/settings/notifications'
+    | '/zero-to-hired/cv'
     | '/bank'
     | '/dashboard'
     | '/earnings'
@@ -498,6 +510,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/account'
     | '/_authenticated/settings/appearance'
     | '/_authenticated/settings/notifications'
+    | '/_authenticated/zero-to-hired/cv'
     | '/_authenticated/bank/'
     | '/_authenticated/dashboard/'
     | '/_authenticated/earnings/'
@@ -710,6 +723,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBankIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/zero-to-hired/cv': {
+      id: '/_authenticated/zero-to-hired/cv'
+      path: '/zero-to-hired/cv'
+      fullPath: '/zero-to-hired/cv'
+      preLoaderRoute: typeof AuthenticatedZeroToHiredCvRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/settings/notifications': {
       id: '/_authenticated/settings/notifications'
       path: '/notifications'
@@ -867,6 +887,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
+  AuthenticatedZeroToHiredCvRoute: typeof AuthenticatedZeroToHiredCvRoute
   AuthenticatedBankIndexRoute: typeof AuthenticatedBankIndexRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
   AuthenticatedEarningsIndexRoute: typeof AuthenticatedEarningsIndexRoute
@@ -882,6 +903,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
+  AuthenticatedZeroToHiredCvRoute: AuthenticatedZeroToHiredCvRoute,
   AuthenticatedBankIndexRoute: AuthenticatedBankIndexRoute,
   AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
   AuthenticatedEarningsIndexRoute: AuthenticatedEarningsIndexRoute,
