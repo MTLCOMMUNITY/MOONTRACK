@@ -271,7 +271,7 @@ function Opened({ status, userId }: { status: ZthStatus; userId: string }) {
                   setFilters((f) => ({ ...f, beginner: !f.beginner }))
                 }
               >
-                Beginner friendly
+                Entry level
               </Chip>
             </div>
           </section>
