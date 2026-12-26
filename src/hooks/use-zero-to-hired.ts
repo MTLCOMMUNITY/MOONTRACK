@@ -7,7 +7,7 @@ import {
   type ZthStatus,
 } from '@/lib/zero-to-hired'
 
-/** Null unless an admin selected this partner. Any failure also gives null, so MoonTrack carries on as normal. */
+/** Null for blocked emails. Any failure also gives null, so MoonTrack carries on as normal. */
 export function useZthStatus(userId: string) {
   return useQuery({
     queryKey: ['zth', 'status', userId],

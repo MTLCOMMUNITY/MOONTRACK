@@ -26,7 +26,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { EmptyState, PageHeading, fmtDate } from '@/components/mt'
+import { AppliedDialog } from './applied-dialog'
 import { EntryCard } from './entry-card'
+import { rememberApply } from './pending-apply'
 import { ReportDialog } from './report-dialog'
 import { Tracker } from './tracker'
 
@@ -168,8 +170,10 @@ function Opened({ status, userId }: { status: ZthStatus; userId: string }) {
   async function run(name: string, args: Record<string, unknown>) {
     try {
       await act(name, args)
+      return true
     } catch (e) {
       toast.error((e as Error).message)
+      return false
     }
   }
 
@@ -184,14 +188,15 @@ function Opened({ status, userId }: { status: ZthStatus; userId: string }) {
     return run('zth_untrack', { p_id: saved.id })
   }
 
-  const saveItem = (t: TrackerItem) =>
-    run('zth_track_update', {
+  const saveItem = async (t: TrackerItem) => {
+    await run('zth_track_update', {
       p_id: t.id,
       p_status: t.status,
       p_applied_on: t.applied_on,
       p_follow_up_on: t.follow_up_on,
       p_note: t.note,
     })
+  }
 
   return (
     <>
@@ -307,6 +312,10 @@ function Opened({ status, userId }: { status: ZthStatus; userId: string }) {
                       saved={savedBy.has(e.id)}
                       onSave={() => toggleSave(e)}
                       onReport={() => setReporting(e)}
+                      onApply={() => {
+                        const s = savedBy.get(e.id)?.status
+                        if (!s || s === 'saved') rememberApply(e)
+                      }}
                     />
                   ))}
                 </div>
@@ -315,6 +324,13 @@ function Opened({ status, userId }: { status: ZthStatus; userId: string }) {
           )}
         </>
       )}
+
+      <AppliedDialog
+        onYes={async (id) => {
+          if (await run('zth_mark_applied', { p_entry: id }))
+            toast.success('Added to your tracker. Follow up in 7 days.')
+        }}
+      />
 
       <ReportDialog
         entry={reporting}

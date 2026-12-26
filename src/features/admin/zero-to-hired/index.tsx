@@ -24,8 +24,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Switch } from '@/components/ui/switch'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import {
@@ -52,6 +53,8 @@ const HIDDEN = {
   dead_link: 'Link stopped working',
   closed: 'Closing date passed',
   unsafe: 'Marked unsafe',
+  reported: 'Reported as a scam. The weekly check will look at it',
+  stale: 'Not rechecked in time',
 } as const
 
 const DAY = 86_400_000
@@ -113,47 +116,95 @@ function EntryRow({
   )
 }
 
-function Members({
+function People({
   members,
-  onSelect,
+  blocked,
+  onBlock,
 }: {
   members: AdminMember[]
-  onSelect: (m: AdminMember, on: boolean) => void
+  blocked: string[]
+  onBlock: (email: string, block: boolean) => Promise<boolean>
 }) {
+  const [email, setEmail] = useState('')
   const label = (m: AdminMember) => {
     if (!m.is_active) return 'Suspended'
-    if (!m.status) return 'Not selected'
+    if (!m.status) return 'Hidden'
     if (m.status.state === 'active') return `${m.status.days_left} days left`
     if (m.status.state === 'ended') return '60 days ended'
     return m.status.state === 'ready' ? 'Unlocked, not opened' : 'Locked'
   }
   return (
-    <Panel title='Who can unlock Zero to Hired'>
-      <p className='text-sm text-muted-foreground'>
-        Switch on the people you chose. Nobody else sees the page. Paid people
-        count from 26 December 2026.
-      </p>
-      <ul className='divide-y'>
-        {members.map((m) => (
-          <li
-            key={m.influencer_id}
-            className='flex min-h-16 items-center justify-between gap-4 py-3'
-          >
-            <div className='min-w-0'>
-              <p className='truncate font-semibold'>{m.full_name}</p>
-              <p className='text-sm text-muted-foreground'>
-                {m.paid} paid · {label(m)}
-              </p>
-            </div>
-            <Switch
-              checked={m.selected}
-              aria-label={`Select ${m.full_name}`}
-              onCheckedChange={(on) => onSelect(m, on)}
+    <>
+      <Panel title='Hidden from these emails'>
+        <p className='text-sm text-muted-foreground'>
+          Everyone on MoonTrack can unlock Zero to Hired, except the emails
+          here. They will not see it at all.
+        </p>
+        <form
+          className='flex flex-col gap-2 sm:flex-row sm:items-end'
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (await onBlock(email, true)) setEmail('')
+          }}
+        >
+          <div className='flex flex-1 flex-col gap-1.5'>
+            <Label htmlFor='z-block'>Email</Label>
+            <Input
+              id='z-block'
+              type='email'
+              required
+              className='h-11'
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
-          </li>
-        ))}
-      </ul>
-    </Panel>
+          </div>
+          <Button size='lg' type='submit'>
+            Hide from this email
+          </Button>
+        </form>
+        {blocked.length > 0 && (
+          <ul className='divide-y'>
+            {blocked.map((b) => (
+              <li
+                key={b}
+                className='flex min-h-14 items-center justify-between gap-3 py-2'
+              >
+                <span className='min-w-0 text-sm font-medium break-all'>
+                  {b}
+                </span>
+                <Button variant='outline' onClick={() => onBlock(b, false)}>
+                  Show again
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+      <Panel title='Progress'>
+        <p className='text-sm text-muted-foreground'>
+          Paid people count from 26 December 2026.
+        </p>
+        <ul className='divide-y'>
+          {members.map((m) => (
+            <li
+              key={m.influencer_id}
+              className='flex min-h-14 items-center justify-between gap-4 py-3'
+            >
+              <div className='min-w-0'>
+                <p className='truncate font-semibold'>{m.full_name}</p>
+                <p className='truncate text-sm text-muted-foreground'>
+                  {m.email}
+                </p>
+              </div>
+              <p className='shrink-0 text-right text-sm'>
+                <span className='block font-semibold'>{m.paid} paid</span>
+                <span className='text-muted-foreground'>{label(m)}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+    </>
   )
 }
 
@@ -171,6 +222,9 @@ function Reports({
   if (reports.length === 0) return <EmptyState title='No problems reported' />
   return (
     <Panel title='Reported by members'>
+      <p className='text-sm text-muted-foreground'>
+        The weekly check handles these. You can act sooner if you want.
+      </p>
       <ul className='divide-y'>
         {reports.map((r) => (
           <li key={r.id} className='flex flex-col gap-3 py-4'>
@@ -284,7 +338,7 @@ export function AdminZeroToHired() {
       <Main className='flex flex-col gap-6 md:py-10'>
         <PageHeading
           title='Zero to Hired'
-          subtitle='The list, who can unlock it, and problems members report.'
+          subtitle='This runs by itself. Come here only when you want to step in.'
         />
 
         {isLoading ? (
@@ -340,8 +394,7 @@ export function AdminZeroToHired() {
                 {late && (
                   <p className='rounded-2xl bg-[#fde8e8] px-4 py-3 text-sm text-[#9b1c1c]'>
                     The automatic link check has not run in the last 2 days.
-                    Press “Check links now” and tell whoever looks after
-                    MoonTrack.
+                    Press “Check links now” to run it yourself.
                   </p>
                 )}
 
@@ -392,6 +445,11 @@ export function AdminZeroToHired() {
                   }
                 >
                   <p className='text-sm text-muted-foreground'>
+                    {data.lastResearch
+                      ? `Last weekly search ${fmtDate(data.lastResearch.finished_at)}: ${data.lastResearch.added} added, ${data.lastResearch.rechecked} rechecked, ${data.lastResearch.removed} removed.`
+                      : 'The weekly search has not run yet.'}
+                  </p>
+                  <p className='text-sm text-muted-foreground'>
                     {data.lastRun
                       ? `Last link check ${fmtDate(data.lastRun.finished_at)}: ${data.lastRun.checked} tested, ${data.lastRun.hidden} hidden, ${data.lastRun.unsure} need a look.`
                       : 'Links have not been checked yet.'}
@@ -429,14 +487,16 @@ export function AdminZeroToHired() {
             )}
 
             {tab === 'people' && (
-              <Members
+              <People
                 members={data.members}
-                onSelect={(m, on) =>
+                blocked={data.blocked}
+                onBlock={(email, block) =>
                   save(
-                    supabase.rpc('zth_admin_select', {
-                      p_influencer: m.influencer_id,
-                      p_selected: on,
-                    })
+                    supabase.rpc('zth_admin_block', {
+                      p_email: email,
+                      p_blocked: block,
+                    }),
+                    block ? 'Hidden from this email' : 'They can see it again'
                   )
                 }
               />

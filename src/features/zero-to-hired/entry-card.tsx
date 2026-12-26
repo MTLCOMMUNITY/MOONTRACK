@@ -31,11 +31,13 @@ export function EntryCard({
   saved,
   onSave,
   onReport,
+  onApply,
 }: {
   entry: Entry
   saved?: boolean
   onSave?: () => void
   onReport?: () => void
+  onApply?: () => void
 }) {
   const [open, setOpen] = useState(false)
   const detailsId = `zth-${e.id}`
@@ -98,6 +100,7 @@ export function EntryCard({
         <Button asChild size='lg'>
           <a
             href={safeUrl(e.apply_url)}
+            onClick={onApply}
             target='_blank'
             rel='noopener noreferrer'
           >
