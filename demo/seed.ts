@@ -105,6 +105,7 @@ insert into payments (conversion_id, influencer_id, payment_date) values ('${c}'
  (${[kind, name, tracks, level, elig === 'nigeria' ? 'nigeria' : 'international', level === 'beginner' ? 'No years asked' : '2 years', elig].map(q).join()}, 'Made-up example: the page says people in ${elig === 'nigeria' ? 'Nigeria' : elig === 'africa' ? 'Africa' : 'any country'} can apply.', 'https://example.com/${slug}/who-can-apply', true, ${q(pay)}, ${q(route)}, ${ok}, ${q(needs)}, 'https://example.com/${slug}', least(zth_today(), '2026-12-26'::date), ${!!prev}, 'waiting', '${state}', ${state === 'ok' ? 'now(), now()' : 'null, null'});`
   if (!real) sql += `insert into zth_entries (kind, name, tracks, apply_url, status) values ('place', 'Test Studio with no proof yet', '{product-design}', 'https://example.com/held', 'held');`
   if (opened[s]) sql += `insert into zth_members (influencer_id, first_opened_at) values ('${ME}', now() - interval '${opened[s]} days');`
+  if (opened[s]) sql += `insert into zth_testers (email) values ('ada@test.example');`
   if (s === 'none') sql += `insert into zth_blocked_emails (email) values ('ada@test.example');`
   const [one, two] = real ? [real[0].name, real[7].name].map((n) => n.replace(/'/g, "''")) : ['Test Freelance Platform', 'Test Design Agency']
   if (opened[s])

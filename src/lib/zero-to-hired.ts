@@ -29,7 +29,11 @@ export type ZthStatus = {
   state: 'locked' | 'ready' | 'active' | 'ended'
   paid: number
   needed: number
+<<<<<<< HEAD
   /** Opened early for a team tester. The paid count is still the real one. */
+=======
+  /** Opened by the MTL team before 3 paid people. The paid count is still the real one. */
+>>>>>>> cv-builder
   test?: boolean
   opened_at: string | null
   ends_at: string | null

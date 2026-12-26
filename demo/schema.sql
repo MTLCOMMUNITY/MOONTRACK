@@ -670,3 +670,61 @@ begin
   if length(d) <> length(o) + 20 + 24 + 46 then raise exception 'import not updated as expected: %', length(d) - length(o); end if;
   execute d;
 end $$;
+-- Zero to Hired stage two: one CV draft per person. Private: not even an admin page can read it.
+create table public.zth_cvs (
+  influencer_id uuid primary key references public.influencers (id) on delete cascade,
+  data jsonb not null check (jsonb_typeof(data) = 'object' and pg_column_size(data) <= 60000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.zth_cvs enable row level security;
+revoke all on public.zth_cvs from public, anon, authenticated;
+grant all on public.zth_cvs to service_role;
+
+-- 'testers' until the owner approves it, then 'everyone'. One word to change, no new release.
+create table public.zth_switches (name text primary key, value text not null);
+alter table public.zth_switches enable row level security;
+revoke all on public.zth_switches from public, anon, authenticated;
+grant all on public.zth_switches to service_role;
+insert into public.zth_switches values ('cv_builder', 'testers');
+
+-- The CV builder is for people who have started Zero to Hired. It stays after the 60 days.
+create function public.zth_cv_owner() returns uuid
+language plpgsql stable security definer set search_path to 'public' as $$
+declare v_id uuid := public.zth_me();
+begin
+  if coalesce(public.zth_status_of(v_id) ->> 'state', '') not in ('active', 'ended') then return null; end if;
+  if (select value from public.zth_switches where name = 'cv_builder') = 'everyone'
+    or exists (select 1 from public.influencers i join public.zth_testers t on t.email = lower(trim(i.email)) where i.id = v_id)
+  then return v_id; end if;
+  return null;
+end $$;
+
+-- Null when this person cannot use it, so the page and its link stay invisible to them.
+create function public.zth_cv_get() returns jsonb
+language sql stable security definer set search_path to 'public' as $$
+  select case when o.id is null then null else jsonb_build_object(
+    'data', c.data, 'updated_at', c.updated_at, 'name', i.full_name, 'email', i.email) end
+  from (select public.zth_cv_owner() as id) o
+  left join public.zth_cvs c on c.influencer_id = o.id
+  left join public.influencers i on i.id = o.id
+$$;
+
+create function public.zth_cv_save(p_data jsonb) returns timestamptz
+language plpgsql security definer set search_path to 'public' as $$
+declare v_id uuid := public.zth_cv_owner(); v_at timestamptz := now();
+begin
+  if v_id is null then raise exception 'The CV builder is not open on this account'; end if;
+  insert into public.zth_cvs (influencer_id, data, updated_at) values (v_id, p_data, v_at)
+    on conflict (influencer_id) do update set data = excluded.data, updated_at = excluded.updated_at;
+  return v_at;
+end $$;
+
+create function public.zth_cv_delete() returns void
+language sql security definer set search_path to 'public' as $$
+  delete from public.zth_cvs where influencer_id = public.zth_me()
+$$;
+
+revoke all on function public.zth_cv_owner(), public.zth_cv_get(), public.zth_cv_save(jsonb), public.zth_cv_delete() from public, anon, authenticated;
+grant execute on function public.zth_cv_owner(), public.zth_cv_get(), public.zth_cv_save(jsonb), public.zth_cv_delete() to service_role;
+grant execute on function public.zth_cv_get(), public.zth_cv_save(jsonb), public.zth_cv_delete() to authenticated;

@@ -21,6 +21,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { EmptyState, StatTile, fmtDate } from '@/components/mt'
+import { CvLine } from '@/features/cv/line'
 import { AppliedDialog } from './applied-dialog'
 import { EntryCard } from './entry-card'
 import { EntryDetails } from './entry-details'
@@ -280,6 +281,10 @@ export function Opened({
   return (
     <>
       <Tiles status={status} items={items} loading={!tracker.data} />
+<<<<<<< HEAD
+=======
+      <CvLine userId={userId} />
+>>>>>>> cv-builder
 
       <Tabs
         value={tab}

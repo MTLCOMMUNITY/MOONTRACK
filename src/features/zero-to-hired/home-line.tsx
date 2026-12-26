@@ -9,7 +9,11 @@ export function ZeroToHiredHomeLine({ userId }: { userId: string }) {
   const text = {
     locked: `${s.paid} of ${s.needed} people paid since 26 Dec`,
     ready: s.test
+<<<<<<< HEAD
       ? 'Test access. Start your 60 days'
+=======
+      ? 'Opened for you. Start your 60 days'
+>>>>>>> cv-builder
       : 'Unlocked. Start your 60 days',
     active: s.days_left === 1 ? 'Last day' : `${s.days_left} days left`,
     ended: 'See your tracker',
