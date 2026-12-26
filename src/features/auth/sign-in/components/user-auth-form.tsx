@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { safePath } from '@/lib/safe-path'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -103,7 +104,7 @@ export function UserAuthForm({
       }
 
       // Success — navigate to dashboard (or redirectTo if provided)
-      const targetPath = redirectTo || '/dashboard'
+      const targetPath = safePath(redirectTo)
       navigate({ to: targetPath, replace: true })
     } catch {
       toast.error('An unexpected error occurred. Please try again.')

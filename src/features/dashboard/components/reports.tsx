@@ -1,4 +1,5 @@
 import { IconDownload } from '@tabler/icons-react'
+import { csvCell } from '@/lib/csv'
 import { useReports } from '@/hooks/use-reports'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -64,7 +65,7 @@ export function Reports() {
 
     const csvContent = [
       headers.join(','),
-      ...rows.map((row) => row.map((cell) => `"${cell}"`).join(',')),
+      ...rows.map((row) => row.map(csvCell).join(',')),
     ].join('\n')
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })

@@ -7,6 +7,7 @@ import {
 } from '@tabler/icons-react'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { csvCell } from '@/lib/csv'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -74,7 +75,7 @@ function exportToCSV(transactions: Transaction[]) {
 
   const csvContent = [
     headers.join(','),
-    ...rows.map((e) => e.map((field) => `"${field}"`).join(',')),
+    ...rows.map((e) => e.map(csvCell).join(',')),
   ].join('\n')
 
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
