@@ -49,7 +49,7 @@ export function EntryCard({
             {e.kind === 'job' ? 'Open now' : 'Takes people regularly'}
           </Pill>
           <Pill tone='grey'>
-            {e.level === 'beginner' ? 'Beginner friendly' : 'Experienced only'}
+            {e.level === 'beginner' ? 'Entry level' : 'Mid level'}
           </Pill>
         </div>
         <h3 className='text-lg leading-snug font-bold'>{e.name}</h3>
@@ -81,7 +81,7 @@ export function EntryCard({
               rel='noopener noreferrer'
               className='font-semibold text-gold underline underline-offset-4'
             >
-              See the official page
+              See the page
             </a>
           </Fact>
           {onReport && (

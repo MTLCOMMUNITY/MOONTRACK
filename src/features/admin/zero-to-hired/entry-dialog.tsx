@@ -179,8 +179,8 @@ export function EntryDialog({
                 }
               >
                 <option value=''>Choose</option>
-                <option value='beginner'>Beginner friendly</option>
-                <option value='experienced'>Experienced only</option>
+                <option value='beginner'>Entry level</option>
+                <option value='experienced'>Mid level</option>
               </select>
             </Field>
             <Field label='Who can apply' id='z-elig'>

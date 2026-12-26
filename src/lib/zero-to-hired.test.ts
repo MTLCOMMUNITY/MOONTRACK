@@ -71,8 +71,8 @@ describe('import', () => {
   it('turns plain words into the values the database expects', () => {
     const [row, second] = parseImport(
       'approved,kind,name,tracks,level,apply_url,payout_confirmed\n' +
-        'yes,Open now,Studio,Product Design; Web Development,Beginner friendly,https://a.com,no\n' +
-        ',place,Other,all,experienced only,https://b.com,yes'
+        'yes,Open now,Studio,Product Design; Web Development,Entry level,https://a.com,no\n' +
+        ',place,Other,all,mid level,https://b.com,yes'
     )
     expect(row).toMatchObject({
       approved: true,

@@ -84,8 +84,8 @@ function toKind(v: unknown) {
 
 function toLevel(v: unknown) {
   const s = slug(String(v ?? ''))
-  if (s.startsWith('beginner')) return 'beginner'
-  return s.startsWith('experienced') ? 'experienced' : text(v)
+  if (/^(beginner|entry|junior)/.test(s)) return 'beginner'
+  return /^(experienced|mid)/.test(s) ? 'experienced' : text(v)
 }
 
 function toRow(raw: Record<string, unknown>): ImportRow {
