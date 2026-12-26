@@ -47,21 +47,24 @@ header{display:grid;gap:20px}
 .who>div{min-width:0}
 .me{width:72px;height:72px;border-radius:50%;object-fit:cover;flex:none;background:#eceae4}
 h1{font-size:clamp(32px,8.5vw,52px);line-height:1.08;letter-spacing:-.025em;font-weight:700}
-.role{font-size:clamp(17px,4.6vw,21px);font-weight:700;color:#4a4f59;margin-top:8px;line-height:1.35}
+.role{text-wrap:balance;font-size:clamp(17px,4.6vw,21px);font-weight:700;color:#4a4f59;margin-top:8px;line-height:1.35}
 .place{color:#5a606c;margin-top:2px}
 .row{display:flex;flex-wrap:wrap;gap:10px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:16px;font-weight:700;font-size:15px;background:#f1d28a;color:#111624}
 .btn.soft{background:#fff}
 .btn:hover{filter:brightness(.97)}
 .proof a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:#ecebe7;font-size:14px;font-weight:700}
-.about{max-width:640px;font-size:18px;line-height:1.6}
+.about{max-width:640px;margin-top:-14px;font-size:18px;line-height:1.6}
 h2{font-size:22px;line-height:1.3;letter-spacing:-.01em;margin-bottom:18px}
 .skills{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .skills li{background:#fff;border-radius:999px;padding:7px 14px;font-size:14px}
 .cards{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
 .card{background:#fff;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(17,22,36,.04),0 8px 24px rgba(17,22,36,.05)}
-.pic{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#fbf1d8}
-.blank{display:flex;align-items:flex-end;padding:22px;font-weight:700;font-size:26px;line-height:1.2;color:#6b4e1f}
+.pic{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;background:#fbf1d8}
+.blank{position:relative;overflow:hidden}
+.blank:before,.blank:after{content:"";position:absolute;background:#f1d28a}
+.blank:before{left:12%;bottom:-18%;width:46%;height:78%;border-radius:22px;opacity:.55}
+.blank:after{right:14%;top:20%;width:26%;aspect-ratio:1;border-radius:50%;opacity:.4}
 .in{padding:22px;display:flex;flex-direction:column;gap:12px;flex:1}
 h3{font-size:19px;line-height:1.3;font-weight:700}
 .meta{font-size:14px;color:#5a606c}
@@ -138,7 +141,7 @@ export function renderPortfolio(doc, o) {
     return `<article class="card">${
       pic
         ? `<img class="pic" src="${pic}" alt="Picture of ${esc(str(p.title, 90))}" width="960" height="600"${i > 1 ? ' loading="lazy"' : ''} decoding="async">`
-        : `<div class="pic blank" aria-hidden="true">${esc(str(p.title, 60))}</div>`
+        : `<div class="pic blank" aria-hidden="true"></div>`
     }<div class="in"><h3>${esc(str(p.title, 90))}</h3>${paras(p.made)}${line('For:', p.audience)}${line('What changed:', p.changed)}${line('Tools:', p.tools)}${
       link
         ? `<div class="gap"></div><a class="btn" href="${esc(link)}" ${open} aria-label="View project: ${esc(str(p.title, 90))}">View project</a>`
