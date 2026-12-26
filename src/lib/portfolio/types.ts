@@ -355,6 +355,16 @@ export function waNumber(raw: string): string | null {
   return /^[1-9]\d{9,14}$/.test(n) ? n : null
 }
 
+/** True when a LinkedIn link that works will show on their page. */
+export const showsLinkedIn = (pf: Pf) =>
+  pf.links.some(
+    (l) =>
+      l.kind === 'LinkedIn' &&
+      l.show &&
+      !!l.url.trim() &&
+      !socialProblem(l.kind, l.url)
+  )
+
 /** Exactly what goes on the public page: cleaned, without empty parts or hidden contact details. */
 export function toPage(pf: Pf): PageDoc {
   const block = (s: string) => lines(s).join('\n')
