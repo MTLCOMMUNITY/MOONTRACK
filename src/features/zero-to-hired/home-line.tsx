@@ -7,7 +7,7 @@ export function ZeroToHiredHomeLine({ userId }: { userId: string }) {
   const { data: s } = useZthStatus(userId)
   if (!s) return null
   const text = {
-    locked: `${s.paid} of ${s.needed} people paid since 26 December`,
+    locked: `${s.paid} of ${s.needed} people paid since 26 Dec`,
     ready: s.test
       ? 'Test access. Start your 60 days'
       : 'Unlocked. Start your 60 days',

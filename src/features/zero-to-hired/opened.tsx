@@ -327,7 +327,7 @@ export function Opened({
                       }))
                     }
                   >
-                    <option value='all'>Nigeria and International</option>
+                    <option value='all'>All locations</option>
                     <option value='nigeria'>Nigeria only</option>
                     <option value='international'>International only</option>
                   </Pick>
