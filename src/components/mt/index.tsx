@@ -112,6 +112,8 @@ const pills = {
   grey: 'bg-muted text-[#4a5060]',
   red: 'bg-[#fde8e8] text-[#9b1c1c]',
   sky: 'bg-sky text-[#2b3f80]',
+  cream: 'bg-cream text-[#6b4e1f]',
+  lavender: 'bg-lavender text-[#4b2e83]',
 } as const
 
 export function Pill({

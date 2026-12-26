@@ -6,6 +6,7 @@ import {
 } from '@tabler/icons-react'
 import {
   ELIGIBILITY,
+  REGION,
   type Entry,
   safeUrl,
   splitName,
@@ -62,6 +63,9 @@ export function EntryDetails({
         <div className='flex flex-col gap-5 overflow-y-auto p-5 md:p-7'>
           <DialogHeader className='pr-6 text-start'>
             <div className='mb-1 flex flex-wrap gap-1.5'>
+              <Pill tone={e.region === 'nigeria' ? 'cream' : 'lavender'}>
+                {REGION[e.region]}
+              </Pill>
               <Pill tone={e.level === 'beginner' ? 'green' : 'sky'}>
                 {e.level === 'beginner' ? 'Entry level' : 'Mid level'}
               </Pill>
@@ -90,6 +94,12 @@ export function EntryDetails({
                   Not confirmed{e.payout_route ? `. ${e.payout_route}` : ''}
                 </span>
               )}
+            </Fact>
+            <Fact label='Experience'>
+              {e.experience}
+              {e.level === 'beginner'
+                ? '. You can apply with a portfolio or training'
+                : '. They want proof of past work'}
             </Fact>
             <Fact label='What they ask for'>{e.requirements}</Fact>
             {e.tracks.length > 1 && e.tracks.length < 7 && (
