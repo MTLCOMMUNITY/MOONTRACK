@@ -73,7 +73,9 @@ describe('SearchProvider and CommandMenu', () => {
     await expect.element(getByText('Light')).toBeInTheDocument()
     await expect.element(getByText('Dark')).toBeInTheDocument()
     await expect.element(getByText('System')).toBeInTheDocument()
-    await expect.element(getByRole('option', { name: 'Home' })).toBeInTheDocument()
+    await expect
+      .element(getByRole('option', { name: 'Home' }))
+      .toBeInTheDocument()
   })
 
   it('does not show the dialog content when search is closed', async () => {
