@@ -1,0 +1,325 @@
+import { useMemo, useState } from 'react'
+import {
+  IconBrandWhatsapp,
+  IconCheck,
+  IconCopy,
+  IconExternalLink,
+} from '@tabler/icons-react'
+import { toast } from 'sonner'
+import { type PfNote, type PfStep } from '@/lib/portfolio/checks'
+import {
+  pictureUrl,
+  shareCard,
+  tidyPictures,
+  upload,
+} from '@/lib/portfolio/pictures'
+import { type PageDoc, renderPortfolio } from '@/lib/portfolio/render.js'
+import { type Pf, isLive, slugFor, toPage } from '@/lib/portfolio/types'
+import { supabase } from '@/lib/supabase'
+import { cn } from '@/lib/utils'
+import { type SavedPf } from '@/hooks/use-portfolio'
+import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/confirm-dialog'
+import { Panel, Pill } from '@/components/mt'
+import { PF_STEPS } from './steps'
+
+export type Live = { slug: string | null; published: unknown; at: string }
+
+const linkTo = (slug: string) => `${window.location.origin}/p/${slug}`
+
+/** Every picture that something still uses. */
+export const usedPictures = (...docs: unknown[]) =>
+  docs.flatMap((d) => {
+    const x = (d ?? {}) as Partial<PageDoc>
+    return [x.photo, x.share, ...(x.projects ?? []).map((p) => p.image)].filter(
+      (p): p is string => !!p
+    )
+  })
+
+function Review({
+  notes,
+  onEdit,
+}: {
+  notes: PfNote[]
+  onEdit: (step: PfStep) => void
+}) {
+  const group = (title: string, level: PfNote['level']) => {
+    const list = notes.filter((n) => n.level === level)
+    if (!list.length) return null
+    return (
+      <div className='flex flex-col gap-1'>
+        <h3 className='text-sm font-bold'>{title}</h3>
+        <ul className='flex flex-col'>
+          {list.map((n, i) => (
+            <li
+              key={`${n.step}${n.row}${i}`}
+              className='flex items-center justify-between gap-3 py-1.5 text-sm'
+            >
+              <span className='min-w-0'>
+                <span className='block text-xs text-muted-foreground'>
+                  {PF_STEPS.find((s) => s.id === n.step)?.title}
+                </span>
+                {n.text}
+              </span>
+              <Button
+                variant='ghost'
+                size='lg'
+                className='shrink-0 text-gold'
+                aria-label={`Edit ${n.step}: ${n.text}`}
+                onClick={() => onEdit(n.step)}
+              >
+                Edit
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+  if (!notes.length) return null
+  return (
+    <Panel title='Before you share it'>
+      {group('Fix these to publish', 'fix')}
+      {group('Ideas to make it stronger', 'tip')}
+    </Panel>
+  )
+}
+
+/** The link, big enough to read and tap, with the ways to share it. */
+function LinkBox({ slug, at }: { slug: string; at: string }) {
+  const [copied, setCopied] = useState(false)
+  const url = linkTo(slug)
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2500)
+    } catch {
+      toast('Press and hold the link above to copy it.')
+    }
+  }
+  return (
+    <div className='flex flex-col gap-3'>
+      <p className='rounded-2xl bg-white px-4 py-3.5 text-base font-medium [overflow-wrap:anywhere] select-all'>
+        {url.replace(/^https?:\/\//, '')}
+      </p>
+      <Button
+        size='lg'
+        className='h-12 w-full rounded-2xl font-bold'
+        onClick={copy}
+      >
+        {copied ? <IconCheck /> : <IconCopy />}
+        <span role='status'>{copied ? 'Link copied' : 'Copy link'}</span>
+      </Button>
+      <div className='grid grid-cols-2 gap-2'>
+        <Button asChild variant='outline' size='lg' className='bg-white'>
+          <a
+            href={`${url}?v=${new Date(at).getTime()}`}
+            target='_blank'
+            rel='noopener noreferrer'
+          >
+            Open page <IconExternalLink />
+          </a>
+        </Button>
+        <Button asChild variant='outline' size='lg' className='bg-white'>
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(`Here is my portfolio: ${url}`)}`}
+            target='_blank'
+            rel='noopener noreferrer'
+          >
+            <IconBrandWhatsapp /> Share
+          </a>
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+export function Publish({
+  pf,
+  notes,
+  saved,
+  live,
+  setLive,
+  beforePublish,
+  onEdit,
+}: {
+  pf: Pf
+  notes: PfNote[]
+  saved: SavedPf
+  live: Live
+  setLive: (l: Live) => void
+  beforePublish: () => Promise<unknown>
+  onEdit: (step: PfStep) => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const [wide, setWide] = useState(false)
+  const page = useMemo(() => toPage(pf), [pf])
+  const html = useMemo(
+    () => renderPortfolio(page, { url: '', picture: pictureUrl }),
+    [page]
+  )
+  const online = !!live.published
+  const upToDate = online && isLive(pf, live.published)
+  const blocked = notes.some((n) => n.level === 'fix') || saved.taken_down
+
+  async function publish() {
+    setBusy(true)
+    try {
+      await beforePublish()
+      // The share picture is a nice extra. The page still goes online without it.
+      const share = await shareCard(page)
+        .then((b) => upload(saved.folder, b))
+        .catch(() => '')
+      const { data, error } = await supabase.rpc('zth_pf_publish', {
+        p_draft: pf,
+        p_page: share ? { ...page, share } : page,
+        p_slug: slugFor(pf.name),
+      })
+      if (error) throw new Error(error.message)
+      const now = data as {
+        slug: string
+        published: unknown
+        published_at: string
+      }
+      setLive({
+        slug: now.slug,
+        published: now.published,
+        at: now.published_at,
+      })
+      toast.success(
+        online
+          ? 'Your page is updated.'
+          : 'Your page is online. Copy your link.'
+      )
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      tidyPictures(saved.folder, usedPictures(page, now.published)).catch(
+        () => {}
+      )
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function takeOffline() {
+    setAsking(false)
+    const { error } = await supabase.rpc('zth_pf_unpublish')
+    if (error) {
+      toast.error(error.message)
+      return
+    }
+    setLive({ ...live, published: null })
+    toast.success('Your page is offline. Your draft is still here.')
+  }
+
+  return (
+    <div className='grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]'>
+      <div className='flex flex-col gap-4 lg:order-2'>
+        <section className='flex flex-col gap-4 rounded-3xl bg-cream p-5'>
+          <div className='flex flex-wrap items-center justify-between gap-2'>
+            <h2 className='text-lg font-bold'>
+              {online ? 'Your page is online' : 'Ready to share?'}
+            </h2>
+            <Pill tone={upToDate ? 'green' : online ? 'peach' : 'grey'}>
+              {upToDate
+                ? 'Live'
+                : online
+                  ? 'Changes not live yet'
+                  : 'Not online'}
+            </Pill>
+          </div>
+          {online && live.slug && <LinkBox slug={live.slug} at={live.at} />}
+          {!upToDate && (
+            <Button
+              size='lg'
+              variant={online ? 'outline' : 'default'}
+              className={cn(
+                'h-12 w-full rounded-2xl font-bold',
+                online && 'border-gold bg-white'
+              )}
+              disabled={blocked || busy}
+              onClick={publish}
+            >
+              {busy
+                ? 'Putting it online…'
+                : online
+                  ? 'Update my page'
+                  : 'Publish my page'}
+            </Button>
+          )}
+          <p className='text-xs leading-relaxed text-[#4a5060]'>
+            {saved.taken_down
+              ? 'This page was taken down. Please contact the MTL team.'
+              : online
+                ? 'Your link stays the same when you edit. Changes show after you tap Update my page.'
+                : live.slug
+                  ? `Your link is still ${linkTo(live.slug).replace(/^https?:\/\//, '')}. It works again when you publish.`
+                  : 'Nobody can see this until you publish. It goes online at once, and nobody has to approve it.'}
+          </p>
+        </section>
+        <Review notes={notes} onEdit={onEdit} />
+      </div>
+
+      <div className='flex min-w-0 flex-col gap-3 lg:order-1'>
+        <div className='flex items-center justify-between gap-3'>
+          <h2 className='text-lg font-bold'>Preview</h2>
+          <div
+            role='group'
+            aria-label='Preview size'
+            className='hidden rounded-2xl bg-muted p-1 lg:flex'
+          >
+            {[
+              { id: false, label: 'Phone' },
+              { id: true, label: 'Computer' },
+            ].map((s) => (
+              <button
+                key={s.label}
+                type='button'
+                aria-pressed={wide === s.id}
+                onClick={() => setWide(s.id)}
+                className={cn(
+                  'h-10 rounded-xl px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-gold',
+                  wide === s.id ? 'bg-white shadow-sm' : 'text-muted-foreground'
+                )}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <iframe
+          title='Preview of your portfolio page'
+          srcDoc={html}
+          // No scripts can run in here. It only draws the page.
+          sandbox='allow-same-origin allow-popups allow-popups-to-escape-sandbox'
+          className={cn(
+            'h-[72svh] min-h-120 w-full rounded-3xl border bg-white',
+            !wide && 'lg:mx-auto lg:max-w-[400px]'
+          )}
+        />
+        {online && (
+          <button
+            type='button'
+            onClick={() => setAsking(true)}
+            className='min-h-11 w-fit text-sm font-semibold text-muted-foreground underline underline-offset-4'
+          >
+            Take my page offline
+          </button>
+        )}
+      </div>
+
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title='Take your page offline?'
+        desc='People who open your link will see that the page is not here. Your draft stays, and the same link works again when you publish.'
+        cancelBtnText='Keep it online'
+        confirmText='Take offline'
+        handleConfirm={takeOffline}
+      />
+    </div>
+  )
+}

@@ -8,20 +8,26 @@ import { type Cv, isEmptyRow, readCv } from '@/lib/cv/types'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { useCurrentUser } from '@/hooks/use-current-user'
-import { type SaveState, type SavedCv, useCv, useCvSaver } from '@/hooks/use-cv'
+import { type SavedCv, useCv, useCvSaver } from '@/hooks/use-cv'
+import { type SaveState } from '@/hooks/use-draft-saver'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { EmptyState, PageHeading } from '@/components/mt'
-import { Notes } from './fields'
+import { Notes, Preparing } from './fields'
 import { Preview } from './preview'
 import { STEPS, StepForm } from './steps'
 
 const PREVIEW = STEPS.length
 
-function SaveLine({ state, retry }: { state: SaveState; retry: () => void }) {
+export function SaveLine({
+  state,
+  retry,
+}: {
+  state: SaveState
+  retry: () => void
+}) {
   return (
     <span role='status' className='text-xs text-muted-foreground'>
       {state === 'saving' ? (
@@ -276,7 +282,7 @@ export function CvBuilder() {
             </Button>
           </div>
         ) : user.loading || (!!userId && isFetching) ? (
-          <Skeleton className='h-96 w-full rounded-3xl' />
+          <Preparing text='Preparing your CV' />
         ) : (
           <EmptyState
             title='The CV builder is not open on your account'

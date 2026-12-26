@@ -44,18 +44,18 @@ const BIG_WORDS: [RegExp, string][] = [
   ],
 ]
 
-const CLAIMS =
+export const CLAIMS =
   /\d[\d,.]*\s*(%|percent)|\b\d+\s?x\b|\b(million|billion)s?\b|[₦$€£]\s?\d|\b\d[\d,]{2,}\+?\s*(users|customers|clients|followers|sales|views|people|leads)\b/i
 
-const SENSITIVE = /\b(bvn|nin|account number|atm card|card number)\b/i
-const LONG_NUMBER = /(?<![\d+/=-])\d{10,11}(?![\d/])/
+export const SENSITIVE = /\b(bvn|nin|account number|atm card|card number)\b/i
+export const LONG_NUMBER = /(?<![\d+/=-])\d{10,11}(?![\d/])/
 
 const FAKE_PLACE =
   /^(abc|xyz|test|n\/?a|none|nil|company|my company|company name|some company|client|a client|private|unknown|confidential)( (company|ltd|limited|inc|enterprises?))?\.?$/i
 
 const thisMonth = () => new Date().toISOString().slice(0, 7)
 
-function wording(text: string): string[] {
+export function wording(text: string): string[] {
   const out: string[] = []
   for (const [re, better] of BIG_WORDS) {
     const m = text.match(re)
