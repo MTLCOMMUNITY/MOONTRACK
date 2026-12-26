@@ -45,7 +45,11 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
         <SidebarTrigger
           variant='outline'
           aria-label='Open menu'
-          className='size-11 md:hidden [&_svg]:size-6!'
+          // Admin headers are already full, so there it grows without taking more room.
+          className={cn(
+            'size-11 md:hidden [&_svg]:size-6!',
+            !!children && '-mx-2'
+          )}
         />
         <img
           src='/moon-logo.png'
