@@ -37,6 +37,12 @@ export type ZthStatus = {
   notice: Notice | null
 }
 
+/** A job as locked people see it. The company and the link are never sent. */
+export type Teaser = Pick<
+  Entry,
+  'tracks' | 'level' | 'region' | 'experience' | 'last_checked_on'
+> & { title: string; pay: string }
+
 export type Entry = {
   id: string
   kind: 'place' | 'job'

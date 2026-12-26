@@ -4,22 +4,17 @@ import { IconCheck } from '@tabler/icons-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
-import { type Entry, type ZthStatus } from '@/lib/zero-to-hired'
+import { type ZthStatus } from '@/lib/zero-to-hired'
 import { useCurrentUser } from '@/hooks/use-current-user'
-import {
-  useZthAction,
-  useZthPreviews,
-  useZthStatus,
-} from '@/hooks/use-zero-to-hired'
+import { useZthAction, useZthStatus } from '@/hooks/use-zero-to-hired'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { EmptyState, PageHeading, Panel } from '@/components/mt'
 import { AfterDays } from './after-days'
-import { EntryCard } from './entry-card'
-import { EntryDetails } from './entry-details'
 import { Opened } from './opened'
+import { Teasers } from './teasers'
 
 function Seats({ status }: { status: ZthStatus }) {
   const done = Math.min(status.paid, status.needed)
@@ -79,28 +74,6 @@ function HowItWorks({ done }: { done: number }) {
         ))}
       </ol>
     </Panel>
-  )
-}
-
-function Previews({ userId }: { userId: string }) {
-  const { data } = useZthPreviews(userId)
-  const [viewing, setViewing] = useState<Entry | null>(null)
-  if (!data?.length) return null
-  return (
-    <section className='flex flex-col gap-4'>
-      <div className='flex flex-wrap items-baseline justify-between gap-2'>
-        <h2 className='text-lg font-bold'>A look inside</h2>
-        <span className='text-sm text-muted-foreground'>
-          You can apply to these now
-        </span>
-      </div>
-      <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
-        {data.map((e) => (
-          <EntryCard key={e.id} entry={e} onDetails={() => setViewing(e)} />
-        ))}
-      </div>
-      <EntryDetails entry={viewing} onClose={() => setViewing(null)} />
-    </section>
   )
 }
 
@@ -187,11 +160,13 @@ export function ZeroToHired() {
                 </>
               )}
             </section>
+            {status.state === 'locked' && (
+              <Teasers userId={userId} status={status} />
+            )}
             <HowItWorks
               done={status.state === 'ready' && !status.test ? 1 : 0}
             />
             {status.state === 'ready' && <AfterDays state='ready' />}
-            {status.state === 'locked' && <Previews userId={userId} />}
           </>
         )}
       </Main>
