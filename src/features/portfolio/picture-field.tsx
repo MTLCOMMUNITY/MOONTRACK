@@ -107,7 +107,7 @@ export function PictureField({
             className='flex h-11 cursor-pointer items-center gap-2 rounded-full border border-input bg-white px-5 text-sm font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-gold peer-disabled:opacity-60 hover:bg-muted'
           >
             <IconPhoto size={18} />
-            <span role='status'>
+            <span aria-live='polite'>
               {busy
                 ? 'Adding your picture…'
                 : value
