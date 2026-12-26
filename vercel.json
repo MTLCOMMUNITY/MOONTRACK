@@ -36,6 +36,10 @@
   ],
   "rewrites": [
     {
+      "source": "/p/:slug",
+      "destination": "/api/portfolio?slug=:slug"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

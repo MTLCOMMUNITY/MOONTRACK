@@ -111,7 +111,7 @@ function About({ cv, set }: StepProps) {
   )
 }
 
-const LEVELS: { id: Level; when: string }[] = [
+export const LEVELS: { id: Level; when: string }[] = [
   { id: 'aspiring', when: 'Still learning, or only practice projects so far.' },
   { id: 'junior', when: 'Finished your training and ready for a first role.' },
   {
@@ -120,7 +120,15 @@ const LEVELS: { id: Level; when: string }[] = [
   },
 ]
 
-function Skills({ cv, set }: StepProps) {
+/** Track, title and skills. The portfolio uses this same step. */
+export function Skills({
+  cv,
+  set,
+  on = 'CV',
+}: Pick<StepProps, 'set'> & {
+  cv: Cv
+  on?: 'CV' | 'page'
+}) {
   const [typed, setTyped] = useState('')
   const guide = guideFor(cv.track)
   const has = (s: string) =>
@@ -169,7 +177,7 @@ function Skills({ cv, set }: StepProps) {
         <>
           <fieldset className='flex flex-col'>
             <legend className='mb-2 text-sm font-semibold'>
-              Your title on the CV
+              Your title on the {on}
             </legend>
             <div className='grid gap-2 md:grid-cols-3'>
               {LEVELS.map((l) => (
@@ -272,7 +280,7 @@ function Skills({ cv, set }: StepProps) {
           {cv.skills.length > 0 && (
             <div className='flex flex-col gap-2'>
               <p className='text-sm font-semibold'>
-                On your CV ({cv.skills.length})
+                On your {on} ({cv.skills.length})
               </p>
               <ul className='flex flex-wrap gap-2'>
                 {cv.skills.map((s) => (
@@ -302,7 +310,7 @@ function Skills({ cv, set }: StepProps) {
   )
 }
 
-const AUDIENCES = [
+export const AUDIENCES = [
   'Practice project',
   '100 Days Tech Challenge project',
   'A friend or family business',
