@@ -136,6 +136,7 @@ language sql stable set search_path to 'public' as $$
   select array_remove(array[
     case when cardinality(e.tracks) = 0 then 'track' end,
     case when e.level is null then 'level' end,
+    case when e.kind = 'job' and e.name ~* '\m(senior|sr|lead(?! gen)|principal|head of|director|chief|staff)\M' then 'entry or mid level title' end,
     case when e.eligibility is null then 'who can apply' end,
     case when coalesce(trim(e.proof), '') = '' then 'eligibility proof' end,
     case when e.proof_url is null then 'proof page link' end,
@@ -428,7 +429,7 @@ begin
       if old.id is null then
         insert into public.zth_entries (link_state, kind, name, tracks, level, eligibility, proof, proof_url, no_conflict, pay,
           payout_route, payout_confirmed, requirements, apply_url, closes_on, last_checked_on, is_preview, status)
-        values (case when coalesce((r ->> 'link_confirmed')::boolean, false) then 'by_hand' else 'unchecked' end,
+        values (case when coalesce((r ->> 'link_confirmed')::boolean, false) or coalesce((r ->> 'link_blocked')::boolean, false) then 'by_hand' else 'unchecked' end,
           e.kind, trim(e.name), e.tracks, e.level, e.eligibility, e.proof, e.proof_url, e.no_conflict, e.pay,
           e.payout_route, e.payout_confirmed, e.requirements, e.apply_url, e.closes_on, e.last_checked_on,
           coalesce(e.is_preview, false), v_status)
@@ -447,6 +448,11 @@ begin
           link_fails = case when old.link_state = 'dead' then 0 else x.link_fails end,
           link_checked_at = case when old.link_state = 'dead' then null else x.link_checked_at end
         where x.id = old.id returning status into v_status;
+      end if;
+      -- The site turns away automated visitors, so the card must not say the link was tested.
+      if coalesce((r ->> 'link_blocked')::boolean, false) then
+        update public.zth_entries x set link_state = 'by_hand', link_ok_at = null, link_note = 'This site blocks automated checks'
+          where x.kind = e.kind and lower(x.apply_url) = lower(trim(e.apply_url)) and lower(x.name) = lower(trim(e.name));
       end if;
       v_result := case when old.id is null then 'added' else 'updated' end;
       if v_status = 'held' then v_why := 'missing: ' || array_to_string(v_missing, ', '); end if;

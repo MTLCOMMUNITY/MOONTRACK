@@ -3,6 +3,7 @@
 import { PGlite } from '@electric-sql/pglite'
 import schema from './schema.sql?raw'
 import { ADMIN, USER, base, seed } from './seed'
+import { openList } from './list'
 
 export const scenario = sessionStorage.getItem('demo') ?? 'locked'
 const uid = scenario === 'admin' ? ADMIN : USER
@@ -14,7 +15,8 @@ const ready = (async () => {
   const db = await PGlite.create({ parsers })
   await db.exec(base)
   await db.exec(schema)
-  await db.exec(seed(scenario))
+  const real = await openList()
+  await db.exec(seed(scenario, real))
   await db.exec(`select set_config('test.uid', '${uid}', false); set role authenticated`)
   return db
 })()
@@ -128,7 +130,7 @@ async function checkLinks() {
   const due = await run('select * from zth_links_due(100, true)', [], true)
   let hidden = 0
   for (const e of due.data) {
-    const dead = e.apply_url.includes('dead')
+    const dead = e.apply_url.startsWith('https://example.com') && e.apply_url.includes('dead')
     const r = await run(`select zth_record_link($1, $2, $3) as s`, [e.id, dead ? 'dead' : 'ok', dead ? 'Page not found (404)' : null], true)
     if (r.data?.[0]?.s === 'hidden') hidden++
   }

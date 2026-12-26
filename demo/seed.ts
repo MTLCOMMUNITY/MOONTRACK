@@ -77,7 +77,8 @@ const entries: E[] = [
 
 const paidAt = (day: number) => `2026-12-${26 + (day % 3)}T10:00:00Z`
 
-export function seed(s: string) {
+/** With `real`, the checked list is loaded through the same import the weekly run uses. */
+export function seed(s: string, real?: { name: string; kind: string }[]) {
   const paid = { none: 2, locked: 1 }[s] ?? 3
   const opened: Record<string, number> = { active: 5, left14: 46.5, left3: 57.5, ended: 61 }
   const q = (v: unknown) => (v === null ? 'null' : `'${String(v).replace(/'/g, "''")}'`)
@@ -95,17 +96,19 @@ insert into conversions (influencer_id, ref_code, student_name, payment_status, 
     sql += `insert into conversions (id, influencer_id, ref_code, student_name, payment_status, registered_at) values ('${c}', '${ME}', 'ADA-TEST', 'Test Person ${i + 1}', 'paid', '${paidAt(i)}');
 insert into payments (conversion_id, influencer_id, payment_date) values ('${c}', '${ME}', '${paidAt(i)}');`
   }
-  for (const [kind, name, tracks, level, elig, pay, route, ok, needs, slug, state, prev] of entries)
+  if (real) sql += `select zth_import('${JSON.stringify(real).replace(/'/g, "''")}'::jsonb);`
+  else for (const [kind, name, tracks, level, elig, pay, route, ok, needs, slug, state, prev] of entries)
     sql += `insert into zth_entries (kind, name, tracks, level, eligibility, proof, proof_url, no_conflict, pay, payout_route, payout_confirmed, requirements, apply_url, last_checked_on, is_preview, status, link_state, link_checked_at, link_ok_at) values
  (${[kind, name, tracks, level, elig].map(q).join()}, 'Made-up example: the page says people in ${elig === 'nigeria' ? 'Nigeria' : elig === 'africa' ? 'Africa' : 'any country'} can apply.', 'https://example.com/${slug}/who-can-apply', true, ${q(pay)}, ${q(route)}, ${ok}, ${q(needs)}, 'https://example.com/${slug}', least(zth_today(), '2026-12-26'::date), ${!!prev}, 'waiting', '${state}', ${state === 'ok' ? 'now(), now()' : 'null, null'});`
-  sql += `insert into zth_entries (kind, name, tracks, apply_url, status) values ('place', 'Test Studio with no proof yet', '{product-design}', 'https://example.com/held', 'held');`
+  if (!real) sql += `insert into zth_entries (kind, name, tracks, apply_url, status) values ('place', 'Test Studio with no proof yet', '{product-design}', 'https://example.com/held', 'held');`
   if (opened[s]) sql += `insert into zth_members (influencer_id, first_opened_at) values ('${ME}', now() - interval '${opened[s]} days');`
   if (s === 'none') sql += `insert into zth_blocked_emails (email) values ('ada@test.example');`
+  const [one, two] = real ? [real[0].name, real[7].name].map((n) => n.replace(/'/g, "''")) : ['Test Freelance Platform', 'Test Design Agency']
   if (opened[s])
     sql += `insert into zth_tracker (influencer_id, entry_id, entry_name, entry_url, status, applied_on, follow_up_on, note)
- select '${ME}', id, name, apply_url, 'applied', zth_today() - 7, zth_today(), 'Sent my portfolio link.' from zth_entries where name = 'Test Design Agency';
-insert into zth_tracker (influencer_id, entry_id, entry_name, entry_url) select '${ME}', id, name, apply_url from zth_entries where name = 'Test Freelance Platform';`
-  if (s === 'admin')
+ select '${ME}', id, name, apply_url, 'applied', zth_today() - 7, zth_today(), 'Sent my portfolio link.' from zth_entries where name = '${two}';
+insert into zth_tracker (influencer_id, entry_id, entry_name, entry_url) select '${ME}', id, name, apply_url from zth_entries where name = '${one}';`
+  if (s === 'admin' && !real)
     sql += `insert into zth_reports (entry_id, influencer_id, reason, detail) select id, '${ME}', 'not_nigeria', 'They told me Nigeria is not on their list.' from zth_entries where name = 'Test Bug Reports Programme';`
   return sql
 }
