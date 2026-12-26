@@ -87,11 +87,14 @@ export function EntryCard({
         <Button variant='outline' size='lg' onClick={onDetails}>
           View details
         </Button>
-        {e.closes_on && (
-          <span className='text-xs whitespace-nowrap text-muted-foreground'>
-            Closes {fmtDate(e.closes_on).slice(0, 6)}
-          </span>
-        )}
+        <span className='text-right text-xs whitespace-nowrap text-muted-foreground'>
+          {e.closes_on && (
+            <b className='block font-semibold text-foreground'>
+              Closes {fmtDate(e.closes_on).slice(0, 6)}
+            </b>
+          )}
+          Checked {fmtDate(e.last_checked_on).slice(0, 6)}
+        </span>
       </div>
     </article>
   )

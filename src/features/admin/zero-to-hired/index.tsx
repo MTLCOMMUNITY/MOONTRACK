@@ -137,8 +137,8 @@ function People({
     <>
       <Panel title='Hidden from these emails'>
         <p className='text-sm text-muted-foreground'>
-          Everyone on MoonTrack can unlock Zero to Hired, except the emails
-          here. They will not see it at all.
+          These emails will not see Zero to Hired at all, even with 3 paid
+          people.
         </p>
         <form
           className='flex flex-col gap-2 sm:flex-row sm:items-end'

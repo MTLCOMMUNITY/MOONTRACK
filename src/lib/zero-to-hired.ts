@@ -37,6 +37,12 @@ export type ZthStatus = {
   notice: Notice | null
 }
 
+/** A job as locked people see it. The company and the link are never sent. */
+export type Teaser = Pick<
+  Entry,
+  'tracks' | 'level' | 'region' | 'experience' | 'last_checked_on'
+> & { title: string; pay: string }
+
 export type Entry = {
   id: string
   kind: 'place' | 'job'
@@ -55,6 +61,8 @@ export type Entry = {
   apply_url: string
   closes_on: string | null
   last_checked_on: string
+  /** The last full check, which is when we looked at how they pay. Missing on older saved lists. */
+  pay_checked_on?: string
   link_ok_at: string | null
 }
 

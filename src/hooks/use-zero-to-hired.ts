@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import {
   type Entry,
+  type Teaser,
   type Notice,
   type TrackerItem,
   type ZthStatus,
@@ -35,13 +36,13 @@ export function useZthList(userId: string, enabled: boolean, state?: string) {
   })
 }
 
-export function useZthPreviews(userId: string) {
+export function useZthTeasers(userId: string) {
   return useQuery({
-    queryKey: ['zth', 'previews', userId],
+    queryKey: ['zth', 'teasers', userId],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('zth_previews')
+      const { data, error } = await supabase.rpc('zth_teasers')
       if (error) throw new Error(error.message)
-      return data as Entry[]
+      return data as { total: number; jobs: Teaser[] }
     },
   })
 }

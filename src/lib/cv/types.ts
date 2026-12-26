@@ -55,11 +55,11 @@ export type Cv = {
 
 export const LIMITS = {
   skills: 15,
-  projects: 5,
+  projects: 8,
   jobs: 5,
   education: 3,
   certs: 6,
-  links: 5,
+  links: 7,
 }
 
 export const LINK_KINDS = [

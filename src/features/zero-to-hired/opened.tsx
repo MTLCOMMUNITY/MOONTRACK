@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { IconChevronDown } from '@tabler/icons-react'
+import { IconChevronDown, IconX } from '@tabler/icons-react'
 import { toast } from 'sonner'
 import {
   type Entry,
@@ -20,6 +20,7 @@ import {
   useZthTracker,
   useZthTrackerAction,
 } from '@/hooks/use-zero-to-hired'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { EmptyState, StatTile, fmtDate } from '@/components/mt'
@@ -27,12 +28,15 @@ import { CvLine } from '@/features/cv/line'
 import { PitchLine } from '@/features/pitch/line'
 import { PortfolioLine } from '@/features/portfolio/line'
 import { PrepLine } from '@/features/prep/line'
+import { AfterDays } from './after-days'
 import { AppliedDialog } from './applied-dialog'
 import { EntryCard } from './entry-card'
 import { EntryDetails } from './entry-details'
 import { rememberApply } from './pending-apply'
 import { ReportDialog } from './report-dialog'
 import { Tracker } from './tracker'
+
+const NO_FILTERS: Filters = { track: 'all', level: 'all', region: 'all' }
 
 type Tab = 'job' | 'place' | 'tracker'
 
@@ -72,8 +76,8 @@ function Tiles({
           }
           note={
             ended
-              ? `Ended ${fmtDate(status.ends_at ?? '')}. You keep your tracker and this list.`
-              : `Ends ${fmtDate(status.ends_at ?? '')}. You keep your tracker after that.`
+              ? `Ended ${fmtDate(status.ends_at ?? '')}. See what you keep below.`
+              : `Ends ${fmtDate(status.ends_at ?? '')}. See what you keep below.`
           }
         />
       </div>
@@ -156,11 +160,9 @@ export function Opened({
   const act = useZthAction()
   const track = useZthTrackerAction(userId)
   const [tab, setTab] = useState<Tab>('job')
-  const [filters, setFilters] = useState<Filters>({
-    track: 'all',
-    level: 'all',
-    region: 'all',
-  })
+  const [filters, setFilters] = useState(NO_FILTERS)
+  const filtering = Object.values(filters).some((v) => v !== 'all')
+  const clear = () => setFilters(NO_FILTERS)
   const [viewing, setViewing] = useState<Entry | null>(null)
   const [reporting, setReporting] = useState<Entry | null>(null)
 
@@ -254,30 +256,53 @@ export function Opened({
         </p>
       )
     const shown = filterEntries(entries, filters).filter((e) => e.kind === kind)
-    if (shown.length === 0)
+    const all = count(kind)
+    const [one, many] =
+      kind === 'job' ? ['job', 'jobs'] : ['platform', 'platforms']
+    if (all === 0)
       return (
         <EmptyState
-          title={
-            count(kind) === 0 ? 'Nothing here yet' : 'Nothing matches this'
-          }
-          text={
-            count(kind) === 0
-              ? 'We only add something after it passes our checks.'
-              : 'Try another track, level or location.'
-          }
+          title={`No ${many} here right now`}
+          text='We only add something after it passes our checks. Look again in a few days.'
         />
       )
-    return (
-      <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
-        {shown.map((e) => (
-          <EntryCard
-            key={e.id}
-            entry={e}
-            saved={savedBy.has(e.id)}
-            onSave={() => toggleSave(e)}
-            onDetails={() => setViewing(e)}
+    if (shown.length === 0)
+      return (
+        <div className='flex flex-col items-center gap-1'>
+          <EmptyState
+            title={`No ${many} match what you picked`}
+            text={`There are ${all} on the full list. Change one filter, or clear them all.`}
           />
-        ))}
+          <Button size='lg' variant='outline' onClick={clear}>
+            Clear filters
+          </Button>
+        </div>
+      )
+    return (
+      <div className='flex flex-col gap-4'>
+        <div className='flex min-h-11 items-center justify-between gap-3'>
+          <p role='status' className='text-sm font-semibold'>
+            {filtering
+              ? `Showing ${shown.length} of ${all} ${all === 1 ? one : many}`
+              : `${all} ${all === 1 ? one : many}`}
+          </p>
+          {filtering && (
+            <Button size='lg' variant='outline' onClick={clear}>
+              <IconX /> Clear filters
+            </Button>
+          )}
+        </div>
+        <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
+          {shown.map((e) => (
+            <EntryCard
+              key={e.id}
+              entry={e}
+              saved={savedBy.has(e.id)}
+              onSave={() => toggleSave(e)}
+              onDetails={() => setViewing(e)}
+            />
+          ))}
+        </div>
       </div>
     )
   }
@@ -403,6 +428,8 @@ export function Opened({
           )}
         </TabsContent>
       </Tabs>
+
+      <AfterDays state={status.state} />
 
       <EntryDetails
         entry={viewing}
