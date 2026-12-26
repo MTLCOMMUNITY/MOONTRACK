@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest'
+import { csvCell } from './csv'
+import { safePath } from './safe-path'
+
+describe('where people go after signing in', () => {
+  it('keeps pages inside MoonTrack', () => {
+    for (const p of ['/zero-to-hired', '/zero-to-hired/cv?step=2#top'])
+      expect(safePath(p)).toBe(p)
+  })
+  it('never leaves MoonTrack', () => {
+    for (const p of [
+      'https://bad.example',
+      '//bad.example',
+      '/\\bad.example',
+      '/\t/bad.example',
+      '\\\\bad.example',
+      'javascript:alert(1)',
+      ' https://bad.example',
+      '/.//bad.example',
+      '',
+      undefined,
+    ])
+      expect(safePath(p)).toBe('/dashboard')
+  })
+})
+
+describe('spreadsheet files', () => {
+  it('turns formulas into plain words and keeps numbers', () => {
+    expect(csvCell('=HYPERLINK("https://bad.example")')).toBe(
+      `"'=HYPERLINK(""https://bad.example"")"`
+    )
+    expect(csvCell('+234')).toBe(`"'+234"`)
+    expect(csvCell('-2625')).toBe('"-2625"')
+    expect(csvCell('Ada "A" Obi')).toBe('"Ada ""A"" Obi"')
+  })
+})

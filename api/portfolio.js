@@ -26,7 +26,12 @@ async function card(doc, picture) {
     : null
   if (!res?.ok)
     return Response.redirect(`${SITE}/images/portfolio-card.jpg`, 302)
-  return new Response(await res.arrayBuffer(), {
+  const file = await res.arrayBuffer()
+  // Only a real JPEG picture is ever passed on, whatever the file calls itself.
+  const [a, b, c] = new Uint8Array(file)
+  if (a !== 0xff || b !== 0xd8 || c !== 0xff)
+    return Response.redirect(`${SITE}/images/portfolio-card.jpg`, 302)
+  return new Response(file, {
     headers: {
       'Content-Type': 'image/jpeg',
       // The address changes with every update, so this copy can be kept.

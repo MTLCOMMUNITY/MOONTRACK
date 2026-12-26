@@ -68,6 +68,9 @@ Deno.serve(async (req) => {
   const externalId = clean(body.application_id, 80)
   if (!externalId) return json({ error: 'application_id required' }, 400)
 
+  // Optional. When the site sends it, an affiliate paying for their own seat is spotted.
+  const email = clean(body.email, 200).toLowerCase() || null
+
   if (type === 'applied') {
     const { error } = await db.from('conversions').upsert(
       {
@@ -75,12 +78,13 @@ Deno.serve(async (req) => {
         influencer_id: ref.influencerId,
         ref_code: ref.refCode,
         student_name: clean(body.name, 120) || 'Applicant',
+        student_email: email,
         registered_at: clean(body.at, 40) || new Date().toISOString(),
         payment_status: 'pending',
       },
       { onConflict: 'external_id', ignoreDuplicates: true }
     )
-    if (error) return json({ error: error.message }, 500)
+    if (error) return json({ error: 'not saved' }, 500)
     return json({ ok: true })
   }
 
@@ -102,13 +106,22 @@ Deno.serve(async (req) => {
         influencer_id: ref.influencerId,
         ref_code: ref.refCode,
         student_name: clean(body.name, 120) || 'Applicant',
+        student_email: email,
         registered_at: clean(body.applied_at, 40) || new Date().toISOString(),
         payment_status: 'paid',
       },
       { onConflict: 'external_id', ignoreDuplicates: true }
     )
-    const { data: conv } = await db.from('conversions').update({ payment_status: 'paid' })
-      .eq('external_id', externalId).select('id').maybeSingle()
+    const { data: conv, error: convError } = await db.from('conversions')
+      .update({ payment_status: 'paid', ...(email ? { student_email: email } : {}) })
+      .eq('external_id', externalId).select('id, influencer_id').maybeSingle()
+    // Without the seat there is no commission. The site sends the event again until this works.
+    if (convError || !conv) return json({ error: 'seat not saved' }, 500)
+    // One seat earns one commission, for the affiliate who brought the person first.
+    if (conv.influencer_id !== ref.influencerId) return json({ ok: true, skipped: 'other ref' })
+    const { data: already } = await db.from('payments').select('id')
+      .eq('conversion_id', conv.id).eq('status', 'confirmed').limit(1)
+    if (already?.length) return json({ ok: true, skipped: 'already counted' })
 
     const { data: inf } = await db.from('influencers').select('commission_rate, is_active')
       .eq('id', ref.influencerId).maybeSingle()
@@ -119,7 +132,7 @@ Deno.serve(async (req) => {
       {
         tx_ref: `SCH-${txId}`,
         transaction_ref: txId,
-        conversion_id: conv?.id ?? null,
+        conversion_id: conv.id,
         influencer_id: ref.influencerId,
         amount,
         commission_earned: commission,
@@ -129,7 +142,7 @@ Deno.serve(async (req) => {
       },
       { onConflict: 'tx_ref', ignoreDuplicates: true }
     )
-    if (error) return json({ error: error.message }, 500)
+    if (error) return json({ error: 'not saved' }, 500)
     return json({ ok: true, commission })
   }
 
