@@ -154,15 +154,20 @@ function Builder({ saved }: { saved: SavedPf }) {
 
       <ConfirmDialog
         open={noLinkedIn}
-        onOpenChange={setNoLinkedIn}
-        title='Your LinkedIn is missing'
-        desc='Employers usually look for LinkedIn first. If you have one, add it now and it becomes the first button on your page.'
-        cancelBtnText='Add my LinkedIn'
-        confirmText='Continue without it'
-        handleConfirm={() => {
+        // Closing it any other way means they chose to go on.
+        onOpenChange={(open) => {
+          if (open) return
           asked.current = true
           setNoLinkedIn(false)
           go(at + 1)
+        }}
+        title='Your LinkedIn is missing'
+        desc='Employers usually look for LinkedIn first. If you have one, add it now and it becomes the first button on your page.'
+        cancelBtnText='Continue without it'
+        confirmText='Add my LinkedIn'
+        handleConfirm={() => {
+          setNoLinkedIn(false)
+          window.scrollTo({ top: 0 })
         }}
       />
       {step ? (
