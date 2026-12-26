@@ -63,36 +63,31 @@ export type TrackerItem = {
 
 export type Filters = {
   track: string
-  beginner: boolean
-  kind: 'all' | 'place' | 'job'
+  level: 'all' | Entry['level']
 }
 
 export function filterEntries(entries: Entry[], f: Filters) {
   return entries.filter(
     (e) =>
       (f.track === 'all' || e.tracks.includes(f.track)) &&
-      (!f.beginner || e.level === 'beginner') &&
-      (f.kind === 'all' || e.kind === f.kind)
+      (f.level === 'all' || e.level === f.level)
   )
 }
 
-/** Groups by track. An entry open to every track is listed once, in its own group. */
-export function groupEntries(entries: Entry[], track: string) {
-  const everyTrack = (e: Entry) => e.tracks.length === TRACKS.length
-  const groups = TRACKS.filter((t) => track === 'all' || t.id === track).map(
-    (t) => ({
-      id: t.id as string,
-      name: t.name as string,
-      entries: entries.filter((e) => e.tracks.includes(t.id) && !everyTrack(e)),
-    })
-  )
-  groups.unshift({
-    id: 'every',
-    name: 'Every track',
-    entries: entries.filter(everyTrack),
-  })
-  return groups.filter((g) => g.entries.length > 0)
+/** "Video Editor, CareerBuddy" becomes a title and a company. */
+export function splitName(e: Pick<Entry, 'kind' | 'name'>) {
+  const at = e.kind === 'job' ? e.name.lastIndexOf(', ') : -1
+  return at < 1
+    ? { title: e.name, company: null }
+    : { title: e.name.slice(0, at), company: e.name.slice(at + 2) }
 }
+
+export const tracksLabel = (tracks: string[]) =>
+  tracks.length === TRACKS.length
+    ? 'All tracks'
+    : tracks.length > 1
+      ? `${tracks.length} tracks`
+      : trackName(tracks[0])
 
 /** Today's date in Nigeria, as YYYY-MM-DD. */
 export const today = (now = new Date()) =>

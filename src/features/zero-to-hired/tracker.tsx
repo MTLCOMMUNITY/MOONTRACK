@@ -188,7 +188,7 @@ export function Tracker({
     return (
       <EmptyState
         title='Nothing saved yet'
-        text='Tap Save on any place. It will show up here so you can track your application.'
+        text='Tap the bookmark on any job or platform. It will show up here so you can track it.'
       />
     )
   const due = items.filter((t) => isDue(t))
