@@ -25,7 +25,7 @@ function Seats({ status }: { status: ZthStatus }) {
   return (
     <>
       <span className='text-sm font-medium text-[#6b4e1f]'>
-        People who paid through your link since 26 December
+        People who paid through your link since 26 Dec
       </span>
       <span className='text-4xl font-extrabold tracking-tight md:text-5xl'>
         {done} of {status.needed}
