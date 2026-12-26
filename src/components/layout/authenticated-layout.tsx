@@ -6,7 +6,7 @@ import { SearchProvider } from '@/context/search-provider'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/layout/app-sidebar'
-import { MobileTabBar } from '@/components/layout/mobile-tab-bar'
+import { ZeroToHiredReminder } from '@/components/layout/zero-to-hired-reminder'
 import { SkipToMain } from '@/components/skip-to-main'
 
 type AuthenticatedLayoutProps = {
@@ -16,7 +16,7 @@ type AuthenticatedLayoutProps = {
 export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   const defaultOpen = getCookie('sidebar_state') !== 'false'
   const currentUser = useCurrentUser()
-  const showTabs = !currentUser.loading && !currentUser.isAdmin
+  const isMember = !currentUser.loading && !currentUser.isAdmin
   return (
     <SearchProvider>
       <LayoutProvider>
@@ -27,8 +27,6 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
             className={cn(
               // Set content container, so we can use container queries
               '@container/content',
-              showTabs && 'pb-24 md:pb-0',
-
               // If layout is fixed, set the height
               // to 100svh to prevent overflow
               'has-data-[layout=fixed]:h-svh',
@@ -40,7 +38,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
           >
             {children ?? <Outlet />}
           </SidebarInset>
-          {showTabs && <MobileTabBar />}
+          {isMember && <ZeroToHiredReminder userId={currentUser.id} />}
         </SidebarProvider>
       </LayoutProvider>
     </SearchProvider>

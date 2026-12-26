@@ -25,7 +25,8 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
   return (
     <header
       className={cn(
-        'z-50 h-16 bg-background md:h-20',
+        // Stays at the top on phones, so the menu is always one tap away.
+        'z-50 h-16 bg-background max-md:sticky max-md:top-0 md:h-20',
         !children && 'md:hidden',
         fixed && 'header-fixed peer/header sticky top-0 w-[inherit]',
         offset > 10 && fixed ? 'shadow' : 'shadow-none',
@@ -41,7 +42,15 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
             'after:absolute after:inset-0 after:-z-10 after:bg-background/20 after:backdrop-blur-lg'
         )}
       >
-        <SidebarTrigger variant='outline' className='md:hidden' />
+        <SidebarTrigger
+          variant='outline'
+          aria-label='Open menu'
+          // Admin headers are already full, so there it grows without taking more room.
+          className={cn(
+            'size-11 md:hidden [&_svg]:size-6!',
+            !!children && '-mx-2'
+          )}
+        />
         <img
           src='/moon-logo.png'
           alt=''
