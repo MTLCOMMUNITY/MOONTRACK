@@ -36,13 +36,23 @@ describe('Zero to Hired list', () => {
   const ids = (e: Entry[]) => e.map((x) => x.id).join('')
 
   it('combines the filters, entry level first', () => {
-    const f = { track: 'all', level: 'all' as const, region: 'all' as const }
+    const f = {
+      track: 'all',
+      level: 'all' as const,
+      region: 'all' as const,
+      work: 'all' as const,
+    }
     expect(ids(filterEntries(all, f))).toBe('acb')
     expect(ids(filterEntries(all, { ...f, level: 'beginner' }))).toBe('ac')
     expect(ids(filterEntries(all, { ...f, level: 'experienced' }))).toBe('b')
     expect(ids(filterEntries(all, { ...f, track: 'cybersecurity' }))).toBe('c')
     expect(ids(filterEntries(all, { ...f, region: 'nigeria' }))).toBe('ac')
     expect(ids(filterEntries(all, { ...f, region: 'international' }))).toBe('b')
+    // Platforms stay whatever the workplace is. A job must say it.
+    expect(ids(filterEntries(all, { ...f, work: 'remote' }))).toBe('ac')
+    const remote = [entry({ id: 'd', kind: 'job', work_type: 'remote' })]
+    expect(ids(filterEntries(remote, { ...f, work: 'remote' }))).toBe('d')
+    expect(ids(filterEntries(remote, { ...f, work: 'office' }))).toBe('')
   })
 
   it('splits the company from a job title, and leaves platforms alone', () => {

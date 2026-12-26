@@ -8,6 +8,7 @@ import {
 import {
   ELIGIBILITY,
   REGION,
+  WORK_TYPE,
   type Entry,
   safeUrl,
   splitName,
@@ -73,6 +74,7 @@ export function EntryDetails({
               <Pill tone={e.level === 'beginner' ? 'green' : 'sky'}>
                 {e.level === 'beginner' ? 'Entry level' : 'Mid level'}
               </Pill>
+              {e.work_type && <Pill tone='grey'>{WORK_TYPE[e.work_type]}</Pill>}
               <Pill tone='grey'>{tracksLabel(e.tracks)}</Pill>
             </div>
             <DialogTitle className='text-xl leading-snug font-extrabold'>
@@ -124,6 +126,12 @@ export function EntryDetails({
                 See the page
               </a>
             </Fact>
+            {job && !e.work_type && (
+              <Fact label='Where you work'>
+                The advert does not say if it is remote or in an office. Ask
+                before you accept.
+              </Fact>
+            )}
             {e.closes_on && <Fact label='Closes'>{fmtDate(e.closes_on)}</Fact>}
           </dl>
 

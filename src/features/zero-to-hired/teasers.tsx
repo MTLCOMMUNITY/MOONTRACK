@@ -3,6 +3,7 @@ import { IconLock } from '@tabler/icons-react'
 import {
   REGION,
   type Teaser,
+  WORK_TYPE,
   type ZthStatus,
   tracksLabel,
 } from '@/lib/zero-to-hired'
@@ -20,6 +21,7 @@ function TeaserCard({ job: j }: { job: Teaser }) {
         <Pill tone={j.level === 'beginner' ? 'green' : 'sky'}>
           {j.level === 'beginner' ? 'Entry level' : 'Mid level'}
         </Pill>
+        {j.work_type && <Pill tone='grey'>{WORK_TYPE[j.work_type]}</Pill>}
       </div>
       <div className='flex flex-1 flex-col gap-1.5'>
         <p className='text-xl leading-snug font-extrabold tracking-tight'>
