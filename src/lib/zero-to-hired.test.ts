@@ -36,13 +36,36 @@ describe('Zero to Hired list', () => {
   const ids = (e: Entry[]) => e.map((x) => x.id).join('')
 
   it('combines the filters, entry level first', () => {
-    const f = { track: 'all', level: 'all' as const, region: 'all' as const }
+    const f = {
+      track: 'all',
+      level: 'all' as const,
+      region: 'all' as const,
+      work: 'all' as const,
+      pay: 'all' as const,
+    }
     expect(ids(filterEntries(all, f))).toBe('acb')
     expect(ids(filterEntries(all, { ...f, level: 'beginner' }))).toBe('ac')
     expect(ids(filterEntries(all, { ...f, level: 'experienced' }))).toBe('b')
     expect(ids(filterEntries(all, { ...f, track: 'cybersecurity' }))).toBe('c')
     expect(ids(filterEntries(all, { ...f, region: 'nigeria' }))).toBe('ac')
     expect(ids(filterEntries(all, { ...f, region: 'international' }))).toBe('b')
+    // Platforms stay whatever the workplace is. A job must say it.
+    expect(ids(filterEntries(all, { ...f, work: 'remote' }))).toBe('ac')
+    const remote = [entry({ id: 'd', kind: 'job', work_type: 'remote' })]
+    expect(ids(filterEntries(remote, { ...f, work: 'remote' }))).toBe('d')
+    expect(ids(filterEntries(remote, { ...f, work: 'office' }))).toBe('')
+    // Only a real amount counts as showing the pay.
+    const paid = (pay: string | null) =>
+      filterEntries([entry({ kind: 'job', pay })], { ...f, pay: 'shown' })
+        .length
+    expect(
+      ['₦150,000 a month', '$1,300 to $2,100 a month', '₦5,000 per video'].map(
+        paid
+      )
+    ).toEqual([1, 1, 1])
+    expect(
+      [null, '', 'Rate not published. Paid weekly, 10 hours a week'].map(paid)
+    ).toEqual([0, 0, 0])
   })
 
   it('splits the company from a job title, and leaves platforms alone', () => {

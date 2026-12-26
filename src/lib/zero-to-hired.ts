@@ -18,6 +18,12 @@ export const ELIGIBILITY = {
 } as const
 
 /** Where the employer or platform is. Every entry accepts Nigerians either way. */
+export const WORK_TYPE = {
+  remote: 'Remote',
+  hybrid: 'Hybrid',
+  office: 'Office',
+} as const
+
 export const REGION = {
   nigeria: 'Nigeria',
   international: 'International',
@@ -40,7 +46,7 @@ export type ZthStatus = {
 /** A job as locked people see it. The company and the link are never sent. */
 export type Teaser = Pick<
   Entry,
-  'tracks' | 'level' | 'region' | 'experience' | 'last_checked_on'
+  'tracks' | 'level' | 'region' | 'work_type' | 'experience' | 'last_checked_on'
 > & { title: string; pay: string }
 
 export type Entry = {
@@ -50,6 +56,8 @@ export type Entry = {
   tracks: string[]
   level: 'beginner' | 'experienced'
   region: keyof typeof REGION
+  /** Missing when the advert does not say. */
+  work_type?: keyof typeof WORK_TYPE | null
   experience: string
   eligibility: keyof typeof ELIGIBILITY
   proof: string
@@ -83,7 +91,13 @@ export type Filters = {
   track: string
   level: 'all' | Entry['level']
   region: 'all' | Entry['region']
+  work: 'all' | keyof typeof WORK_TYPE
+  pay: 'all' | 'shown'
 }
+
+/** True when there is a real amount, not "Rate not published" or "Set per job". */
+export const showsPay = (e: Pick<Entry, 'pay'>) =>
+  /[₦$€£]\s?\d|\d\s?(usdc|usd|ngn)/i.test(e.pay ?? '')
 
 /** Entry level comes first, then the order the server gave. */
 export function filterEntries(entries: Entry[], f: Filters) {
@@ -93,7 +107,10 @@ export function filterEntries(entries: Entry[], f: Filters) {
       (e) =>
         (f.track === 'all' || e.tracks.includes(f.track)) &&
         (f.level === 'all' || e.level === f.level) &&
-        (f.region === 'all' || e.region === f.region)
+        (f.region === 'all' || e.region === f.region) &&
+        // Platforms have no office, so this only sorts jobs.
+        (f.work === 'all' || e.kind !== 'job' || e.work_type === f.work) &&
+        (f.pay === 'all' || e.kind !== 'job' || showsPay(e))
     )
     .sort((a, b) => mid(a) - mid(b))
 }

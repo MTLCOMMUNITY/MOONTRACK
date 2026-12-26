@@ -4,7 +4,13 @@ import {
   IconBookmarkFilled,
   IconCircleCheck,
 } from '@tabler/icons-react'
-import { REGION, type Entry, splitName, tracksLabel } from '@/lib/zero-to-hired'
+import {
+  REGION,
+  WORK_TYPE,
+  type Entry,
+  splitName,
+  tracksLabel,
+} from '@/lib/zero-to-hired'
 import { Button } from '@/components/ui/button'
 import { Pill, fmtDate } from '@/components/mt'
 
@@ -57,6 +63,11 @@ export function EntryCard({
           {title}
         </h3>
         <p className='mt-1 truncate text-sm text-muted-foreground'>
+          {e.work_type && (
+            <b className='font-semibold text-foreground'>
+              {WORK_TYPE[e.work_type]} ·{' '}
+            </b>
+          )}
           {company ?? 'Work platform'}
         </p>
       </div>

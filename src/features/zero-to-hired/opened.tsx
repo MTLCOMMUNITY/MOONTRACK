@@ -7,6 +7,7 @@ import {
   type TrackerItem,
   type ZthStatus,
   TRACKS,
+  WORK_TYPE,
   addDays,
   filterEntries,
   isDue,
@@ -21,6 +22,7 @@ import {
   useZthTrackerAction,
 } from '@/hooks/use-zero-to-hired'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { EmptyState, StatTile, fmtDate } from '@/components/mt'
@@ -36,7 +38,13 @@ import { rememberApply } from './pending-apply'
 import { ReportDialog } from './report-dialog'
 import { Tracker } from './tracker'
 
-const NO_FILTERS: Filters = { track: 'all', level: 'all', region: 'all' }
+const NO_FILTERS: Filters = {
+  track: 'all',
+  level: 'all',
+  region: 'all',
+  work: 'all',
+  pay: 'all',
+}
 
 type Tab = 'job' | 'place' | 'tracker'
 
@@ -161,7 +169,10 @@ export function Opened({
   const track = useZthTrackerAction(userId)
   const [tab, setTab] = useState<Tab>('job')
   const [filters, setFilters] = useState(NO_FILTERS)
-  const filtering = Object.values(filters).some((v) => v !== 'all')
+  // The workplace and pay filters are only on the Jobs tab.
+  const filtering = Object.entries(filters).some(
+    ([k, v]) => v !== 'all' && (!['work', 'pay'].includes(k) || tab === 'job')
+  )
   const clear = () => setFilters(NO_FILTERS)
   const [viewing, setViewing] = useState<Entry | null>(null)
   const [reporting, setReporting] = useState<Entry | null>(null)
@@ -292,7 +303,7 @@ export function Opened({
             </Button>
           )}
         </div>
-        <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
+        <div className='grid gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3'>
           {shown.map((e) => (
             <EntryCard
               key={e.id}
@@ -362,7 +373,28 @@ export function Opened({
                   : about[kind]}
               </p>
               <div className='grid grid-cols-2 gap-2 sm:flex'>
-                <div className='col-span-2 sm:contents'>
+                {kind === 'job' && (
+                  <Pick
+                    id='zth-work'
+                    label='Remote, hybrid or office'
+                    value={filters.work}
+                    onChange={(v) =>
+                      setFilters((f) => ({ ...f, work: v as Filters['work'] }))
+                    }
+                  >
+                    <option value='all'>Any workplace</option>
+                    {Object.entries(WORK_TYPE).map(([id, name]) => (
+                      <option key={id} value={id}>
+                        {name}
+                      </option>
+                    ))}
+                  </Pick>
+                )}
+                <div
+                  className={
+                    kind === 'job' ? 'contents' : 'col-span-2 sm:contents'
+                  }
+                >
                   <Pick
                     id={`zth-region-${kind}`}
                     label='Nigeria or International'
@@ -409,6 +441,21 @@ export function Opened({
                 </Pick>
               </div>
             </div>
+            {kind === 'job' && count('job') > 0 && (
+              <label className='flex min-h-11 w-fit cursor-pointer items-center gap-3 text-sm font-medium'>
+                <Checkbox
+                  className='size-5'
+                  checked={filters.pay === 'shown'}
+                  onCheckedChange={(on) =>
+                    setFilters((f) => ({
+                      ...f,
+                      pay: on === true ? 'shown' : 'all',
+                    }))
+                  }
+                />
+                Only jobs that show their pay
+              </label>
+            )}
             {results(kind)}
           </TabsContent>
         ))}
