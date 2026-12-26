@@ -239,7 +239,10 @@ function blocksFor(cv: Cv, k: number, measure: Measure): Block[] {
       if (i) d.gap(7)
       const to = j.current ? 'now' : monthName(j.end)
       const dates = [monthName(j.start), to].filter(Boolean).join(' to ')
-      d.pair([clean(j.role), clean(j.company)].filter(Boolean).join(', '), when)
+      d.pair(
+        [clean(j.role), clean(j.company)].filter(Boolean).join(', '),
+        dates
+      )
       d.points(j.did)
       d.done()
     })
