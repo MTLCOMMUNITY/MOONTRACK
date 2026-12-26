@@ -27,7 +27,7 @@ const PROMISE =
 const ROBOT =
   /\b(i hope this (email|message) finds you well|i am writing to express|esteemed|dear (sir|hiring manager)|to whom it may concern|perfect fit|fast[- ]paced|results[- ]driven|leverag\w+|synerg\w+|delve|cutting[- ]edge|utili[sz]e\w*|seamless\w*|passionate about)\b/i
 
-const numbers = (s: string) =>
+export const numbers = (s: string) =>
   (s.replace(/https?:\S+/g, '').match(/\d[\d,.]*\d|\d/g) ?? []).map((x) =>
     x.replace(/[,.]/g, '')
   )

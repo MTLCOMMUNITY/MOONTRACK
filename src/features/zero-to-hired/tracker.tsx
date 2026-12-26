@@ -29,6 +29,7 @@ function TrackerCard({
   item,
   listed,
   pitch,
+  prep,
   onSave,
   onRemove,
 }: {
@@ -36,6 +37,8 @@ function TrackerCard({
   listed: boolean
   /** The saved pitch for it, '' when there is none yet, or null when they cannot write one. */
   pitch: string | null
+  /** Interview prep is open to them. */
+  prep: boolean
   onSave: Save
   onRemove: () => void
 }) {
@@ -141,7 +144,7 @@ function TrackerCard({
         />
       </div>
 
-      <div className='flex flex-wrap items-center justify-between gap-2'>
+      <div className='flex flex-wrap items-center gap-2'>
         {pitch !== null && (
           <Button asChild variant='outline' size='lg'>
             {pitch ? (
@@ -159,6 +162,16 @@ function TrackerCard({
                 Write a pitch
               </Link>
             )}
+          </Button>
+        )}
+        {prep && item.status !== 'saved' && (
+          <Button asChild variant='outline' size='lg'>
+            <Link
+              to='/zero-to-hired/interview'
+              search={pitch ? { pitch } : { track: item.id }}
+            >
+              Interview prep
+            </Link>
           </Button>
         )}
         {listed ? (
@@ -189,7 +202,7 @@ function TrackerCard({
           <Button
             variant='ghost'
             size='icon'
-            className='size-11'
+            className='ml-auto size-11'
             aria-label={`Remove ${item.entry_name}`}
             onClick={() => setAsking(true)}
           >
@@ -205,6 +218,7 @@ export function Tracker({
   items,
   listedIds,
   pitches,
+  prep,
   onSave,
   onRemove,
 }: {
@@ -212,6 +226,7 @@ export function Tracker({
   listedIds: Set<string>
   /** Tracker row to pitch. Null when they cannot use the pitch builder. */
   pitches: Map<string, string> | null
+  prep: boolean
   onSave: Save
   onRemove: (id: string) => void
 }) {
@@ -245,6 +260,7 @@ export function Tracker({
             item={t}
             listed={!!t.entry_id && listedIds.has(t.entry_id)}
             pitch={pitches && (pitches.get(t.id) ?? '')}
+            prep={prep}
             onSave={onSave}
             onRemove={() => onRemove(t.id)}
           />

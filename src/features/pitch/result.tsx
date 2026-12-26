@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { IconCheck, IconCopy } from '@tabler/icons-react'
-import { toast } from 'sonner'
+import { Link } from '@tanstack/react-router'
 import { checkText, wordCount } from '@/lib/pitch/checks'
 import { type Kind, type Me, type Pitch, type Texts } from '@/lib/pitch/types'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
+import { CopyButton } from '@/components/copy-button'
 import { Field, Notes } from '@/features/cv/fields'
 
 const TABS: { id: Kind; tab: string; title: string; hint: string }[] = [
@@ -40,41 +39,21 @@ const TABS: { id: Kind; tab: string; title: string; hint: string }[] = [
   },
 ]
 
-function CopyButton({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState(false)
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2500)
-    } catch {
-      toast('Press and hold the text to copy it.')
-    }
-  }
-  return (
-    <Button
-      size='lg'
-      className='h-12 w-full rounded-2xl font-bold sm:w-fit sm:px-8'
-      onClick={copy}
-    >
-      {copied ? <IconCheck /> : <IconCopy />}
-      <span aria-live='polite'>{copied ? 'Copied' : label}</span>
-    </Button>
-  )
-}
-
 /** The finished messages. They can change any word, and it saves as they type. */
 export function PitchResult({
   pitch,
   texts,
   me,
   start,
+  prepFor,
   onChange,
 }: {
   pitch: Pitch
   texts: Texts
   me: Me
   start: Kind
+  /** The saved pitch to prepare for, when interview prep is open to them. */
+  prepFor: string | null
   onChange: (t: Texts) => void
 }) {
   const [on, setOn] = useState<Kind>(start)
@@ -141,6 +120,16 @@ export function PitchResult({
           text={text}
           label={on === 'intro' ? 'Copy points' : 'Copy message'}
         />
+        {on === 'intro' && prepFor && (
+          <Link
+            to='/zero-to-hired/interview'
+            search={{ pitch: prepFor }}
+            className='flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-cream px-4 py-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-gold'
+          >
+            Got the interview? Prepare for it
+            <span className='text-gold'>Open</span>
+          </Link>
+        )}
       </div>
     </section>
   )
