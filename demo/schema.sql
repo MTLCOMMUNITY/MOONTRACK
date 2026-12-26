@@ -23,7 +23,7 @@ create table public.zth_entries (
   last_checked_on date,
   is_preview boolean not null default false,
   status text not null default 'held' check (status in ('held', 'waiting', 'published', 'hidden')),
-  hidden_reason text check (hidden_reason in ('admin', 'dead_link', 'closed', 'unsafe')),
+  hidden_reason text check (hidden_reason in ('admin', 'dead_link', 'closed', 'unsafe', 'reported', 'stale')),
   link_state text not null default 'unchecked' check (link_state in ('unchecked', 'ok', 'by_hand', 'dead')),
   link_note text,
   link_fails int not null default 0,
@@ -38,10 +38,14 @@ create index zth_entries_status on public.zth_entries (status);
 
 create table public.zth_members (
   influencer_id uuid primary key references public.influencers (id) on delete cascade,
-  selected boolean not null default true,
-  selected_at timestamptz not null default now(),
   first_opened_at timestamptz,
   dismissed text[] not null default '{}'
+);
+
+-- Zero to Hired is open to every partner except these emails.
+create table public.zth_blocked_emails (
+  email text primary key check (email = lower(trim(email)) and email like '%_@_%'),
+  created_at timestamptz not null default now()
 );
 
 create table public.zth_frozen (
@@ -84,6 +88,17 @@ create table public.zth_link_runs (
   unsure int not null default 0
 );
 
+-- One row per weekly research run, so anyone can see it is still happening.
+create table public.zth_research_runs (
+  id uuid primary key default gen_random_uuid(),
+  finished_at timestamptz not null default now(),
+  added int not null default 0,
+  rechecked int not null default 0,
+  removed int not null default 0
+);
+
+alter table public.zth_blocked_emails enable row level security;
+alter table public.zth_research_runs enable row level security;
 alter table public.zth_entries enable row level security;
 alter table public.zth_members enable row level security;
 alter table public.zth_frozen enable row level security;
@@ -92,12 +107,12 @@ alter table public.zth_reports enable row level security;
 alter table public.zth_link_runs enable row level security;
 
 revoke all on public.zth_entries, public.zth_members, public.zth_frozen, public.zth_tracker,
-  public.zth_reports, public.zth_link_runs from anon, authenticated;
+  public.zth_reports, public.zth_link_runs, public.zth_blocked_emails, public.zth_research_runs from anon, authenticated;
 grant select, insert, update, delete on public.zth_entries to authenticated;
 grant select, update on public.zth_reports to authenticated;
-grant select on public.zth_link_runs, public.zth_tracker to authenticated;
+grant select on public.zth_link_runs, public.zth_research_runs, public.zth_blocked_emails, public.zth_tracker to authenticated;
 grant all on public.zth_entries, public.zth_members, public.zth_frozen, public.zth_tracker,
-  public.zth_reports, public.zth_link_runs to service_role;
+  public.zth_reports, public.zth_link_runs, public.zth_blocked_emails, public.zth_research_runs to service_role;
 
 create policy "zth admin entries" on public.zth_entries for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
@@ -105,6 +120,8 @@ create policy "zth admin reports" on public.zth_reports for select to authentica
 create policy "zth admin resolve reports" on public.zth_reports for update to authenticated
   using (public.is_admin()) with check (public.is_admin());
 create policy "zth admin link runs" on public.zth_link_runs for select to authenticated using (public.is_admin());
+create policy "zth admin research runs" on public.zth_research_runs for select to authenticated using (public.is_admin());
+create policy "zth admin blocked" on public.zth_blocked_emails for select to authenticated using (public.is_admin());
 create policy "zth own tracker" on public.zth_tracker for select to authenticated
   using (influencer_id in (select i.id from public.influencers i where i.user_id = auth.uid()));
 
@@ -200,9 +217,11 @@ declare
   m public.zth_members;
   v_paid int; v_ends timestamptz; v_state text; v_left int; v_notice text;
 begin
-  select z.* into m from public.zth_members z join public.influencers i on i.id = z.influencer_id
-    where z.influencer_id = p_influencer and z.selected and i.is_active is not false;
-  if m.influencer_id is null then return null; end if;
+  if not exists (select 1 from public.influencers i where i.id = p_influencer and i.is_active is not false
+      and not exists (select 1 from public.zth_blocked_emails b where b.email = lower(trim(i.email)))) then
+    return null;
+  end if;
+  select z.* into m from public.zth_members z where z.influencer_id = p_influencer;
   v_paid := public.zth_paid_count(p_influencer);
   v_ends := m.first_opened_at + interval '60 days';
   v_state := case
@@ -217,7 +236,7 @@ begin
     when v_left <= 3 then 'left3'
     when v_left <= 14 then 'left14'
     when v_state = 'active' and v_left >= 58 then 'started' end;
-  if v_notice = any (m.dismissed) then v_notice := null; end if;
+  if v_notice = any (coalesce(m.dismissed, '{}')) then v_notice := null; end if;
   return jsonb_build_object('state', v_state, 'paid', v_paid, 'needed', 3,
     'opened_at', m.first_opened_at, 'ends_at', v_ends, 'days_left', v_left, 'notice', v_notice);
 end $$;
@@ -227,7 +246,7 @@ language sql stable security definer set search_path to 'public' as $$
   select id from public.influencers where user_id = auth.uid() limit 1
 $$;
 
--- Null for anyone who was not selected, so the page and menu item stay invisible to them.
+-- Null for a blocked email or a suspended partner, so the page and menu item stay invisible to them.
 create function public.zth_my_status() returns jsonb
 language sql stable security definer set search_path to 'public' as $$
   select public.zth_status_of(public.zth_me())
@@ -240,8 +259,8 @@ declare v_id uuid := public.zth_me(); v jsonb := public.zth_status_of(v_id);
 begin
   if v is null then raise exception 'Zero to Hired is not available on this account'; end if;
   if v ->> 'state' = 'locked' then raise exception 'You need 3 paid people to open Zero to Hired'; end if;
-  update public.zth_members set first_opened_at = now()
-    where influencer_id = v_id and first_opened_at is null;
+  insert into public.zth_members (influencer_id, first_opened_at) values (v_id, now())
+    on conflict (influencer_id) do update set first_opened_at = coalesce(zth_members.first_opened_at, now());
   return public.zth_status_of(v_id);
 end $$;
 
@@ -264,12 +283,12 @@ begin
     return jsonb_build_object('frozen_at', f.frozen_at, 'entries', (
       select coalesce(jsonb_agg(x), '[]'::jsonb) from jsonb_array_elements(f.entries) x
       where not exists (select 1 from public.zth_entries e
-        where e.id = (x ->> 'id')::uuid and e.status = 'hidden' and e.hidden_reason = 'unsafe')));
+        where e.id = (x ->> 'id')::uuid and e.status = 'hidden' and e.hidden_reason in ('unsafe', 'reported'))));
   end if;
   raise exception 'Zero to Hired is not open on this account';
 end $$;
 
--- Up to three real entries a selected member can see before unlocking.
+-- Up to three real entries a partner can see before unlocking.
 create function public.zth_previews() returns jsonb
 language plpgsql stable security definer set search_path to 'public' as $$
 begin
@@ -309,6 +328,16 @@ begin
   on conflict (influencer_id, entry_id) do nothing;
 end $$;
 
+-- "Did you apply?" Yes. Adds it to the tracker as applied, with a follow-up a week later.
+create function public.zth_mark_applied(p_entry uuid) returns void
+language plpgsql security definer set search_path to 'public' as $$
+begin
+  perform public.zth_track(p_entry);
+  update public.zth_tracker set status = 'applied', applied_on = public.zth_today(),
+    follow_up_on = public.zth_today() + 7, updated_at = now()
+  where influencer_id = public.zth_me() and entry_id = p_entry and status = 'saved';
+end $$;
+
 create function public.zth_track_update(p_id uuid, p_status text, p_applied_on date, p_follow_up_on date, p_note text)
 returns void language plpgsql security definer set search_path to 'public' as $$
 declare v_id uuid := public.zth_require_opened();
@@ -332,37 +361,48 @@ begin
   values (p_entry, v_id, p_reason, nullif(trim(p_detail), ''))
   on conflict (entry_id, influencer_id) where resolved_at is null
     do update set reason = excluded.reason, detail = excluded.detail, created_at = now();
+  -- A scam report hides the place at once, until the weekly run rechecks it.
+  -- One person can do this to at most 3 places a day.
+  if p_reason = 'scam' and (select count(*) from public.zth_reports where influencer_id = v_id
+      and reason = 'scam' and created_at > now() - interval '1 day') <= 3 then
+    update public.zth_entries set status = 'hidden', hidden_reason = 'reported'
+      where id = p_entry and status = 'published';
+  end if;
 end $$;
 
 -- ---------------------------------------------------------------- admin
 
 create function public.zth_admin_members() returns table (
-  influencer_id uuid, full_name text, email text, is_active boolean, selected boolean, paid int, status jsonb)
+  influencer_id uuid, full_name text, email text, is_active boolean, blocked boolean, paid int, status jsonb)
 language plpgsql stable security definer set search_path to 'public' as $$
 begin
   if not public.is_admin() then raise exception 'Admins only'; end if;
-  return query select i.id, i.full_name, i.email, i.is_active is not false, coalesce(m.selected, false),
+  return query select i.id, i.full_name, i.email, i.is_active is not false,
+      exists (select 1 from public.zth_blocked_emails b where b.email = lower(trim(i.email))),
       public.zth_paid_count(i.id), public.zth_status_of(i.id)
-    from public.influencers i left join public.zth_members m on m.influencer_id = i.id
-    order by coalesce(m.selected, false) desc, i.full_name;
+    from public.influencers i order by 6 desc, i.full_name;
 end $$;
 
-create function public.zth_admin_select(p_influencer uuid, p_selected boolean) returns void
+-- Works for an email that has no MoonTrack account yet, too.
+create function public.zth_admin_block(p_email text, p_blocked boolean) returns void
 language plpgsql security definer set search_path to 'public' as $$
 begin
   if not public.is_admin() then raise exception 'Admins only'; end if;
-  insert into public.zth_members (influencer_id, selected) values (p_influencer, p_selected)
-  on conflict (influencer_id) do update set selected = excluded.selected;
+  if p_blocked then
+    insert into public.zth_blocked_emails (email) values (lower(trim(p_email))) on conflict do nothing;
+  else
+    delete from public.zth_blocked_emails where email = lower(trim(p_email));
+  end if;
 end $$;
 
--- Imports entries that Baby marked approved. Anything that fails a rule is held, with the reason.
-create function public.zth_admin_import(p_rows jsonb) returns jsonb
+-- Adds or updates entries. Anything that fails a rule is held, with the reason.
+-- The weekly run calls this directly (server only). link_confirmed means the page was opened and works.
+create function public.zth_import(p_rows jsonb) returns jsonb
 language plpgsql security definer set search_path to 'public' as $$
 declare
   r jsonb; e public.zth_entries; old public.zth_entries; v_missing text[]; v_status text;
   out_rows jsonb := '[]'::jsonb; v_result text; v_why text;
 begin
-  if not public.is_admin() then raise exception 'Admins only'; end if;
   if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 500 then
     raise exception 'Import up to 500 entries at a time';
   end if;
@@ -382,10 +422,14 @@ begin
       v_status := case when cardinality(v_missing) = 0 then 'waiting' else 'held' end;
       select * into old from public.zth_entries x
         where x.kind = e.kind and lower(x.apply_url) = lower(trim(e.apply_url)) and lower(x.name) = lower(trim(e.name));
+      if old.id is not null then
+        update public.zth_reports set resolved_at = now() where entry_id = old.id and resolved_at is null;
+      end if;
       if old.id is null then
-        insert into public.zth_entries (kind, name, tracks, level, eligibility, proof, proof_url, no_conflict, pay,
+        insert into public.zth_entries (link_state, kind, name, tracks, level, eligibility, proof, proof_url, no_conflict, pay,
           payout_route, payout_confirmed, requirements, apply_url, closes_on, last_checked_on, is_preview, status)
-        values (e.kind, trim(e.name), e.tracks, e.level, e.eligibility, e.proof, e.proof_url, e.no_conflict, e.pay,
+        values (case when coalesce((r ->> 'link_confirmed')::boolean, false) then 'by_hand' else 'unchecked' end,
+          e.kind, trim(e.name), e.tracks, e.level, e.eligibility, e.proof, e.proof_url, e.no_conflict, e.pay,
           e.payout_route, e.payout_confirmed, e.requirements, e.apply_url, e.closes_on, e.last_checked_on,
           coalesce(e.is_preview, false), v_status)
         returning status into v_status;
@@ -399,7 +443,7 @@ begin
           payout_route = e.payout_route, payout_confirmed = e.payout_confirmed, requirements = e.requirements,
           closes_on = e.closes_on, last_checked_on = e.last_checked_on,
           is_preview = coalesce(e.is_preview, x.is_preview), status = v_status,
-          link_state = case when old.link_state = 'dead' then 'unchecked' else x.link_state end,
+          link_state = case when coalesce((r ->> 'link_confirmed')::boolean, false) then 'by_hand' when old.link_state = 'dead' then 'unchecked' else x.link_state end,
           link_fails = case when old.link_state = 'dead' then 0 else x.link_fails end,
           link_checked_at = case when old.link_state = 'dead' then null else x.link_checked_at end
         where x.id = old.id returning status into v_status;
@@ -413,6 +457,42 @@ begin
   end loop;
   return out_rows;
 end $$;
+
+-- The same import for an admin who uploads a file. Optional.
+create function public.zth_admin_import(p_rows jsonb) returns jsonb
+language plpgsql security definer set search_path to 'public' as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only'; end if;
+  return public.zth_import(p_rows);
+end $$;
+
+-- What the weekly run must look at, most urgent first.
+create function public.zth_recheck_queue(p_limit int) returns table (why text, reports jsonb, entry jsonb)
+language sql stable security definer set search_path to 'public' as $$
+  select q.why, q.reports, to_jsonb(q.e) from (
+    select e, rp.reports, case
+      when rp.reports is not null then 'reported'
+      when e.status = 'waiting' then 'link needs opening'
+      when e.status = 'hidden' then 'too old, recheck or leave hidden'
+      when e.kind = 'job' and e.last_checked_on <= public.zth_today() - 6 then 'job, weekly recheck'
+      when e.last_checked_on <= public.zth_today() - 25 then 'place, monthly recheck'
+      when e.link_note is not null then 'link looks odd' end as why
+    from public.zth_entries e left join lateral (
+      select jsonb_agg(jsonb_build_object('reason', r.reason, 'detail', r.detail)) as reports
+      from public.zth_reports r where r.entry_id = e.id and r.resolved_at is null) rp on true
+    where e.status in ('published', 'waiting') or e.hidden_reason in ('reported', 'stale')) q
+  where q.why is not null
+  order by array_position(array['reported', 'link needs opening', 'job, weekly recheck', 'link looks odd',
+    'place, monthly recheck', 'too old, recheck or leave hidden'], q.why), (q.e).last_checked_on
+  limit p_limit
+$$;
+
+-- The weekly run takes down a place that no longer passes.
+create function public.zth_retire(p_id uuid, p_reason text) returns void
+language sql security definer set search_path to 'public' as $$
+  update public.zth_reports set resolved_at = now() where entry_id = p_id and resolved_at is null;
+  update public.zth_entries set status = 'hidden', hidden_reason = p_reason where id = p_id;
+$$;
 
 -- ---------------------------------------------------------------- automatic checks (server only)
 
@@ -461,6 +541,9 @@ begin
   update public.zth_entries set status = 'hidden', hidden_reason = 'closed'
     where status in ('published', 'waiting') and closes_on < public.zth_today();
   get diagnostics n = row_count;
+  -- If nobody rechecks a listing, it comes down by itself instead of going out of date.
+  update public.zth_entries set status = 'hidden', hidden_reason = 'stale' where status = 'published'
+    and last_checked_on < public.zth_today() - case when kind = 'job' then 14 else 60 end;
   for m in select influencer_id from public.zth_members z where first_opened_at + interval '60 days' <= now()
       and not exists (select 1 from public.zth_frozen f where f.influencer_id = z.influencer_id) loop
     perform public.zth_freeze(m.influencer_id);
@@ -478,7 +561,7 @@ begin
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     execute format('grant execute on function %s to service_role', f.sig);
     if f.proname in ('zth_my_status', 'zth_open', 'zth_list', 'zth_previews', 'zth_dismiss', 'zth_track',
-        'zth_track_update', 'zth_untrack', 'zth_report', 'zth_admin_members', 'zth_admin_select',
+        'zth_track_update', 'zth_mark_applied', 'zth_untrack', 'zth_report', 'zth_admin_members', 'zth_admin_block',
         'zth_admin_import', 'zth_missing', 'zth_today') then
       execute format('grant execute on function %s to authenticated', f.sig);
     end if;

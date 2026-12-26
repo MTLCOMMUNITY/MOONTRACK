@@ -1,12 +1,12 @@
 // Made-up people and places for the test copy. Nothing here is real.
 export const SCENARIOS = [
-  ['locked', 'Selected, 1 of 3 paid'],
+  ['locked', '1 of 3 paid'],
   ['ready', 'Unlocked, not opened yet'],
   ['active', 'Opened 5 days ago'],
   ['left14', '14 days left'],
   ['left3', '3 days left'],
   ['ended', '60 days ended'],
-  ['none', 'Affiliate who was NOT selected'],
+  ['none', 'Blocked email (hidden)'],
   ['admin', 'Admin'],
 ] as const
 
@@ -99,7 +99,8 @@ insert into payments (conversion_id, influencer_id, payment_date) values ('${c}'
     sql += `insert into zth_entries (kind, name, tracks, level, eligibility, proof, proof_url, no_conflict, pay, payout_route, payout_confirmed, requirements, apply_url, last_checked_on, is_preview, status, link_state, link_checked_at, link_ok_at) values
  (${[kind, name, tracks, level, elig].map(q).join()}, 'Made-up example: the page says people in ${elig === 'nigeria' ? 'Nigeria' : elig === 'africa' ? 'Africa' : 'any country'} can apply.', 'https://example.com/${slug}/who-can-apply', true, ${q(pay)}, ${q(route)}, ${ok}, ${q(needs)}, 'https://example.com/${slug}', least(zth_today(), '2026-12-26'::date), ${!!prev}, 'waiting', '${state}', ${state === 'ok' ? 'now(), now()' : 'null, null'});`
   sql += `insert into zth_entries (kind, name, tracks, apply_url, status) values ('place', 'Test Studio with no proof yet', '{product-design}', 'https://example.com/held', 'held');`
-  if (s !== 'none') sql += `insert into zth_members (influencer_id, first_opened_at) values ('${ME}', ${opened[s] ? `now() - interval '${opened[s]} days'` : 'null'});`
+  if (opened[s]) sql += `insert into zth_members (influencer_id, first_opened_at) values ('${ME}', now() - interval '${opened[s]} days');`
+  if (s === 'none') sql += `insert into zth_blocked_emails (email) values ('ada@test.example');`
   if (opened[s])
     sql += `insert into zth_tracker (influencer_id, entry_id, entry_name, entry_url, status, applied_on, follow_up_on, note)
  select '${ME}', id, name, apply_url, 'applied', zth_today() - 7, zth_today(), 'Sent my portfolio link.' from zth_entries where name = 'Test Design Agency';
