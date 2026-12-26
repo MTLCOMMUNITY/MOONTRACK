@@ -17,6 +17,9 @@ const ready = (async () => {
   await db.exec(schema)
   const real = await openList()
   await db.exec(seed(scenario, real))
+  // Lets the automatic tests start from a filled in CV.
+  const cv = sessionStorage.getItem('demo-cv')
+  if (cv) await db.query(`insert into zth_cvs (influencer_id, data) select id, $1::jsonb from influencers where user_id = '${USER}'`, [cv])
   await db.exec(`select set_config('test.uid', '${uid}', false); set role authenticated`)
   return db
 })()
@@ -156,7 +159,8 @@ export const supabase: any = {
   async rpc(name: string, args: Record<string, unknown> = {}) {
     const keys = Object.keys(args)
     const call = `${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join()})`
-    const vals = keys.map((k) => (k === 'p_rows' ? JSON.stringify(args[k]) : args[k]))
+    const vals = keys.map((k) => (k === 'p_rows' || k === 'p_data' ? JSON.stringify(args[k]) : args[k]))
+    if (name === 'zth_cv_save' && (window as any).__failCv) return { data: null, error: { message: 'offline' } }
     if (name === 'zth_admin_members') return run(`select * from ${call}`)
     const r = await run(`select ${call} as v`, vals)
     return r.data ? { data: r.data[0].v, error: null } : r
