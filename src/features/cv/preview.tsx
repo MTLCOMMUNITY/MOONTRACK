@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { IconDownload } from '@tabler/icons-react'
+import { IconDownload, IconZoomIn, IconZoomOut } from '@tabler/icons-react'
 import { toast } from 'sonner'
 import { type Note, type StepId } from '@/lib/cv/checks'
 import { type Op, PAGE } from '@/lib/cv/layout'
@@ -113,6 +113,7 @@ export function Preview({
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [big, setBig] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -180,7 +181,19 @@ export function Preview({
         )}
         <Review notes={notes} onEdit={onEdit} />
       </div>
-      <div className='flex flex-col gap-4 lg:order-1'>
+      <div className='flex min-w-0 flex-col gap-4 lg:order-1'>
+        {pages && (
+          <Button
+            variant='outline'
+            size='lg'
+            className='w-fit sm:hidden'
+            aria-pressed={big}
+            onClick={() => setBig((v) => !v)}
+          >
+            {big ? <IconZoomOut /> : <IconZoomIn />}
+            {big ? 'Show the whole page' : 'Make it bigger'}
+          </Button>
+        )}
         {failed ? (
           <div className='flex flex-col items-center gap-3 rounded-3xl border bg-white p-8 text-center text-sm'>
             The preview did not load. Your draft is safe.
@@ -194,11 +207,14 @@ export function Preview({
           </div>
         ) : pages ? (
           pages.map((ops, i) => (
-            <Page
-              key={i}
-              ops={ops}
-              label={`CV preview, page ${i + 1} of ${pages.length}`}
-            />
+            <div key={i} className={big ? 'overflow-x-auto' : undefined}>
+              <div className={big ? 'w-[200%] sm:w-full' : undefined}>
+                <Page
+                  ops={ops}
+                  label={`CV preview, page ${i + 1} of ${pages.length}`}
+                />
+              </div>
+            </div>
           ))
         ) : (
           <Skeleton className='aspect-[1/1.414] w-full rounded-lg' />

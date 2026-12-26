@@ -160,6 +160,7 @@ function blocksFor(cv: Cv, k: number, measure: Measure): Block[] {
     lead: 29 * k,
   })
   const role = guideFor(cv.track)?.role
+  top.gap(2)
   if (role)
     top.text(role, { size: 12 * k, color: GREY, w: 'semibold', lead: 18 * k })
   top.gap(3)
