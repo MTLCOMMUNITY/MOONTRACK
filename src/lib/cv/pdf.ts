@@ -55,10 +55,18 @@ const measureWith =
   }
 
 let ruler: Promise<Measure> | null = null
+const getRuler = () => (ruler ??= blank().then(measureWith))
+
+/** Loads the fonts early. If it fails, opening the preview simply tries again. */
+export const warmUpPreview = () => {
+  getRuler().catch(() => {
+    ruler = null
+  })
+}
+
 export async function previewCv(cv: Cv): Promise<Op[][]> {
-  ruler ??= blank().then(measureWith)
   try {
-    return layoutCv(cv, await ruler)
+    return layoutCv(cv, await getRuler())
   } catch (e) {
     ruler = null
     throw e

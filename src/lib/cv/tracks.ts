@@ -191,6 +191,13 @@ export const guideFor = (t: string): Guide | null =>
     ? (Object.entries(GUIDES).find(([k]) => k === t)?.[1] ?? null)
     : null
 
+/** "Junior Product Designer", exactly as it prints under their name. */
+export function titleFor(cv: Pick<Cv, 'track' | 'level'>) {
+  const role = guideFor(cv.track)?.role ?? ''
+  if (!role || cv.level === 'none') return role
+  return `${cv.level === 'aspiring' ? 'Aspiring' : 'Junior'} ${role}`
+}
+
 const list = (a: string[]) =>
   a.length < 2
     ? a.join('')
@@ -206,8 +213,10 @@ export function summaryIdeas(cv: Cv): string[] {
   const job = cv.jobs.find(
     (j) => !isEmptyRow(j) && j.role.trim() && j.company.trim()
   )
-  const role = g.role
-  const a = /^[aeiou]/i.test(role) ? 'an' : 'a'
+  const role = titleFor(cv)
+  // Nobody hires an "aspiring" anything, so the job they want is a junior one.
+  const wanted = cv.level === 'none' ? g.role : `junior ${g.role}`
+  const a = /^[aeiou]/i.test(wanted) ? 'an' : 'a'
   const join = (...p: (string | false)[]) => p.filter(Boolean).join(' ')
   return [
     join(
@@ -219,7 +228,7 @@ export function summaryIdeas(cv: Cv): string[] {
       join(
         `Recent project: ${project}.`,
         !!skills && `Used ${skills}.`,
-        `Looking for ${a} ${role} role where I can keep building my skill.`
+        `Looking for ${a} ${wanted} role where I can keep building my skill.`
       ),
     !!job &&
       join(
@@ -228,4 +237,12 @@ export function summaryIdeas(cv: Cv): string[] {
         !!skills && `Works with ${skills}.`
       ),
   ].filter((x): x is string => !!x)
+}
+
+/** Changes the track or title. A summary they picked and never edited changes with it. */
+export function retitle(cv: Cv, patch: Partial<Pick<Cv, 'track' | 'level'>>) {
+  const next = { ...cv, ...patch }
+  const at = summaryIdeas(cv).indexOf(cv.summary)
+  const same = at < 0 ? undefined : summaryIdeas(next).slice(at, at + 1)[0]
+  return same ? { ...patch, summary: same } : patch
 }

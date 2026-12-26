@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
-import { IconDownload, IconZoomIn, IconZoomOut } from '@tabler/icons-react'
+import {
+  IconDownload,
+  IconLoader2,
+  IconZoomIn,
+  IconZoomOut,
+} from '@tabler/icons-react'
 import { toast } from 'sonner'
 import { type Note, type StepId } from '@/lib/cv/checks'
 import { type Op, PAGE } from '@/lib/cv/layout'
 import { makePdf, previewCv } from '@/lib/cv/pdf'
 import { type Cv } from '@/lib/cv/types'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Panel } from '@/components/mt'
 import { STEPS } from './steps'
 
@@ -165,7 +169,11 @@ export function Preview({
           onClick={download}
         >
           <IconDownload />
-          {busy ? 'Preparing…' : 'Download PDF'}
+          {busy
+            ? 'Making your PDF…'
+            : !pages && !failed
+              ? 'Preparing your preview…'
+              : 'Download PDF'}
         </Button>
         {tooLong && (
           <p className='rounded-2xl bg-[#fde8e8] px-4 py-3 text-sm text-[#9b1c1c]'>
@@ -173,13 +181,16 @@ export function Preview({
             read. Remove an older job or shorten a project.
           </p>
         )}
-        {pages && !tooLong && (
+        {pages && !tooLong && !blocked && (
           <p className='text-center text-xs text-muted-foreground'>
-            {pages.length === 1 ? 'One page. Good.' : 'Two pages.'} It downloads
-            exactly as you see it.
+            {pages.length === 1
+              ? 'One page. Good. It downloads exactly as you see it.'
+              : 'Two pages. It downloads exactly as you see it.'}
           </p>
         )}
-        <Review notes={notes} onEdit={onEdit} />
+        {(pages || notes.length > 0) && (
+          <Review notes={notes} onEdit={onEdit} />
+        )}
       </div>
       <div className='flex min-w-0 flex-col gap-4 lg:order-1'>
         {pages && (
@@ -217,7 +228,16 @@ export function Preview({
             </div>
           ))
         ) : (
-          <Skeleton className='aspect-[1/1.414] w-full rounded-lg' />
+          <div
+            role='status'
+            className='flex aspect-[1/1.414] w-full flex-col items-center justify-center gap-3 rounded-lg border bg-white text-center'
+          >
+            <IconLoader2 size={28} className='animate-spin text-gold' />
+            <p className='text-base font-bold'>Preparing your preview</p>
+            <p className='text-sm text-muted-foreground'>
+              This takes a few seconds the first time.
+            </p>
+          </div>
         )}
       </div>
     </div>

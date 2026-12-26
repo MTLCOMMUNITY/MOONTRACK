@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { IconArrowLeft } from '@tabler/icons-react'
 import { toast } from 'sonner'
 import { type StepId, checkCv } from '@/lib/cv/checks'
+import { warmUpPreview } from '@/lib/cv/pdf'
 import { type Cv, isEmptyRow, readCv } from '@/lib/cv/types'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
@@ -68,6 +69,11 @@ function Builder({ saved, userId }: { saved: SavedCv; userId: string }) {
     if (!moved.current) return
     window.scrollTo({ top: 0 })
     top.current?.focus({ preventScroll: true })
+  }, [at])
+
+  // Get the preview ready while they finish the last steps.
+  useEffect(() => {
+    if (at >= PREVIEW - 3) warmUpPreview()
   }, [at])
 
   function change(patch: Partial<Cv>) {
