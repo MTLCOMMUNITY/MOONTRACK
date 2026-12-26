@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import {
   IconBookmark,
   IconBookmarkFilled,
@@ -40,7 +40,7 @@ export function EntryCard({
   onApply?: () => void
 }) {
   const [open, setOpen] = useState(false)
-  const detailsId = `zth-${e.id}`
+  const detailsId = useId()
   return (
     <article className='flex flex-col gap-4 rounded-3xl border bg-white p-5'>
       <div className='flex flex-col gap-2.5'>
