@@ -55,6 +55,8 @@ export type Entry = {
   apply_url: string
   closes_on: string | null
   last_checked_on: string
+  /** The last full check, which is when we looked at how they pay. Missing on older saved lists. */
+  pay_checked_on?: string
   link_ok_at: string | null
 }
 

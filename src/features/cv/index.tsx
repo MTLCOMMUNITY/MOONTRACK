@@ -3,8 +3,9 @@ import { Link } from '@tanstack/react-router'
 import { IconArrowLeft } from '@tabler/icons-react'
 import { toast } from 'sonner'
 import { type StepId, checkCv } from '@/lib/cv/checks'
+import { addFromPortfolio } from '@/lib/cv/from-portfolio'
 import { warmUpPreview } from '@/lib/cv/pdf'
-import { type Cv, isEmptyRow, readCv } from '@/lib/cv/types'
+import { type Cv, LIMITS, isEmptyRow, readCv } from '@/lib/cv/types'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { useCurrentUser } from '@/hooks/use-current-user'
@@ -63,6 +64,8 @@ function Builder({ saved, userId }: { saved: SavedCv; userId: string }) {
     () => new Set(saved.data ? STEPS.map((s) => s.id) : [])
   )
   const [clearing, setClearing] = useState(false)
+  /** They said no to bringing things in from the portfolio, for this visit. */
+  const [skipped, setSkipped] = useState(false)
   const { state, save, flush, forget } = useCvSaver(userId)
   const top = useRef<HTMLDivElement>(null)
   const moved = useRef(false)
@@ -108,6 +111,22 @@ function Builder({ saved, userId }: { saved: SavedCv; userId: string }) {
     }
     go(at + 1)
   }
+
+  const page = saved.slug ? `${window.location.origin}/p/${saved.slug}` : ''
+  const extra = useMemo(
+    () => addFromPortfolio(cv, saved.portfolio, page),
+    [cv, saved.portfolio, page]
+  )
+  const waiting = [
+    extra.projects &&
+      `${extra.projects} ${extra.projects === 1 ? 'project' : 'projects'}`,
+    extra.links.includes('LinkedIn') && 'your LinkedIn link',
+    extra.links.includes('Portfolio') && 'your portfolio link',
+  ].filter(Boolean) as string[]
+  const asked =
+    !skipped &&
+    waiting.length > 0 &&
+    (!step || step.id === 'projects' || step.id === 'links')
 
   const skip =
     (step?.id === 'experience' && cv.jobs.every(isEmptyRow)) ||
@@ -157,6 +176,39 @@ function Builder({ saved, userId }: { saved: SavedCv; userId: string }) {
           ))}
         </ol>
       </div>
+
+      {asked && (
+        <section className='flex max-w-3xl flex-col gap-3 rounded-3xl bg-cream p-5'>
+          <p className='text-sm leading-relaxed'>
+            <b>Your portfolio has more than this CV.</b> Add{' '}
+            {waiting.length > 1
+              ? `${waiting.slice(0, -1).join(', ')} and ${waiting.slice(-1).join('')}`
+              : waiting.join('')}
+            ? Nothing you wrote here will be removed.
+            {extra.left > 0 &&
+              ` A CV holds ${LIMITS.projects} projects, so ${extra.left} will stay only on your portfolio.`}
+          </p>
+          <div className='flex flex-wrap gap-2'>
+            <Button
+              size='lg'
+              className='rounded-2xl font-bold'
+              onClick={() => {
+                change(extra.cv)
+                toast.success('Added from your portfolio.')
+              }}
+            >
+              Add to my CV
+            </Button>
+            <Button
+              size='lg'
+              variant='outline'
+              onClick={() => setSkipped(true)}
+            >
+              Not now
+            </Button>
+          </div>
+        </section>
+      )}
 
       {step ? (
         <section className='flex max-w-3xl flex-col gap-6'>

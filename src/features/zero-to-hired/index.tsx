@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { EmptyState, PageHeading, Panel } from '@/components/mt'
+import { AfterDays } from './after-days'
 import { EntryCard } from './entry-card'
 import { EntryDetails } from './entry-details'
 import { Opened } from './opened'
@@ -160,8 +161,6 @@ export function ZeroToHired() {
                   </p>
                   <p className='max-w-xl text-sm text-[#4a5060]'>
                     Your 60 days start as soon as you tap, and cannot be paused.
-                    When they end, you keep your tracker and the list as it was
-                    on your last day.
                   </p>
                   <Button
                     size='lg'
@@ -191,6 +190,7 @@ export function ZeroToHired() {
             <HowItWorks
               done={status.state === 'ready' && !status.test ? 1 : 0}
             />
+            {status.state === 'ready' && <AfterDays state='ready' />}
             {status.state === 'locked' && <Previews userId={userId} />}
           </>
         )}

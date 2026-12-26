@@ -98,6 +98,10 @@ export function EntryDetails({
                   Not confirmed{e.payout_route ? `. ${e.payout_route}` : ''}
                 </span>
               )}
+              <span className='block text-xs text-muted-foreground'>
+                We last looked on{' '}
+                {fmtDate(e.pay_checked_on ?? e.last_checked_on)}
+              </span>
             </Fact>
             <Fact label='Experience'>
               {e.experience}

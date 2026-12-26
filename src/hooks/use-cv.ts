@@ -8,6 +8,9 @@ export type SavedCv = {
   updated_at: string | null
   name: string | null
   email: string | null
+  /** Their portfolio draft, and its link when it is live. */
+  portfolio?: unknown
+  slug?: string | null
 }
 
 /** Null when this person cannot use the CV builder, or if anything fails. */
