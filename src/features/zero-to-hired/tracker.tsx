@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { IconExternalLink, IconTrash } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 import {
@@ -27,11 +28,14 @@ type Save = (item: TrackerItem) => Promise<void>
 function TrackerCard({
   item,
   listed,
+  pitch,
   onSave,
   onRemove,
 }: {
   item: TrackerItem
   listed: boolean
+  /** The saved pitch for it, '' when there is none yet, or null when they cannot write one. */
+  pitch: string | null
   onSave: Save
   onRemove: () => void
 }) {
@@ -48,7 +52,12 @@ function TrackerCard({
       next.applied_on ??= today()
       // Suggest a week. They can change it.
       if (status !== item.status && status !== 'replied')
-        next.follow_up_on = addDays(today(), 7)
+        // With a pitch it is one follow up, 3 days later, and then they move on.
+        next.follow_up_on = !pitch
+          ? addDays(today(), 7)
+          : status === 'applied'
+            ? addDays(today(), 3)
+            : null
     }
     onSave(next)
   }
@@ -133,6 +142,25 @@ function TrackerCard({
       </div>
 
       <div className='flex flex-wrap items-center justify-between gap-2'>
+        {pitch !== null && (
+          <Button asChild variant='outline' size='lg'>
+            {pitch ? (
+              <Link
+                to='/zero-to-hired/pitch'
+                search={{
+                  id: pitch,
+                  show: item.status === 'applied' ? 'followup' : undefined,
+                }}
+              >
+                {item.status === 'applied' ? 'Follow up pitch' : 'Open pitch'}
+              </Link>
+            ) : (
+              <Link to='/zero-to-hired/pitch' search={{ track: item.id }}>
+                Write a pitch
+              </Link>
+            )}
+          </Button>
+        )}
         {listed ? (
           <Button asChild variant='outline' size='lg'>
             <a
@@ -143,11 +171,11 @@ function TrackerCard({
               Open page <IconExternalLink />
             </a>
           </Button>
-        ) : (
+        ) : item.entry_url ? (
           <span className='text-sm text-muted-foreground'>
             No longer on the list
           </span>
-        )}
+        ) : null}
         {asking ? (
           <span className='flex items-center gap-1'>
             <Button variant='ghost' size='lg' onClick={() => setAsking(false)}>
@@ -176,11 +204,14 @@ function TrackerCard({
 export function Tracker({
   items,
   listedIds,
+  pitches,
   onSave,
   onRemove,
 }: {
   items: TrackerItem[]
   listedIds: Set<string>
+  /** Tracker row to pitch. Null when they cannot use the pitch builder. */
+  pitches: Map<string, string> | null
   onSave: Save
   onRemove: (id: string) => void
 }) {
@@ -213,6 +244,7 @@ export function Tracker({
             key={t.id}
             item={t}
             listed={!!t.entry_id && listedIds.has(t.entry_id)}
+            pitch={pitches && (pitches.get(t.id) ?? '')}
             onSave={onSave}
             onRemove={() => onRemove(t.id)}
           />

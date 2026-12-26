@@ -5,7 +5,11 @@ export type SaveState = 'saved' | 'saving' | 'failed'
 
 /** Saves a moment after they stop typing, and at once when they leave the page. */
 export function useDraftSaver<T>(
-  rpc: 'zth_cv_save' | 'zth_pf_save',
+  /** The database function to call, or any other way to save. */
+  how:
+    | 'zth_cv_save'
+    | 'zth_pf_save'
+    | ((draft: T) => PromiseLike<{ error: unknown }>),
   onSaved: (draft: T) => void
 ) {
   const [state, setState] = useState<SaveState>('saved')
@@ -14,8 +18,10 @@ export function useDraftSaver<T>(
   const busy = useRef<Promise<boolean> | null>(null)
 
   const done = useRef(onSaved)
+  const send = useRef(how)
   useEffect(() => {
     done.current = onSaved
+    send.current = how
   })
 
   const flush = useCallback(async (): Promise<boolean> => {
@@ -25,7 +31,11 @@ export function useDraftSaver<T>(
     if (!draft) return true
     waiting.current = null
     const work = (async () => {
-      const { error } = await supabase.rpc(rpc, { p_data: draft })
+      const by = send.current
+      const { error } =
+        typeof by === 'string'
+          ? await supabase.rpc(by, { p_data: draft })
+          : await by(draft)
       if (error) {
         waiting.current ??= draft
         setState('failed')
@@ -39,7 +49,7 @@ export function useDraftSaver<T>(
     const ok = await work
     busy.current = null
     return ok
-  }, [rpc])
+  }, [])
 
   const save = useCallback(
     (draft: T) => {
