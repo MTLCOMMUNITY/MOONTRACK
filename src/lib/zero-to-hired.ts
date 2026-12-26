@@ -17,12 +17,20 @@ export const ELIGIBILITY = {
   worldwide: 'Worldwide',
 } as const
 
+/** Where the employer or platform is. Every entry accepts Nigerians either way. */
+export const REGION = {
+  nigeria: 'Nigeria',
+  international: 'International',
+} as const
+
 export type Notice = 'ready' | 'started' | 'left14' | 'left3' | 'ended'
 
 export type ZthStatus = {
   state: 'locked' | 'ready' | 'active' | 'ended'
   paid: number
   needed: number
+  /** Opened early for a team tester. The paid count is still the real one. */
+  test?: boolean
   opened_at: string | null
   ends_at: string | null
   days_left: number | null
@@ -35,6 +43,8 @@ export type Entry = {
   name: string
   tracks: string[]
   level: 'beginner' | 'experienced'
+  region: keyof typeof REGION
+  experience: string
   eligibility: keyof typeof ELIGIBILITY
   proof: string
   proof_url: string
@@ -64,6 +74,7 @@ export type TrackerItem = {
 export type Filters = {
   track: string
   level: 'all' | Entry['level']
+  region: 'all' | Entry['region']
 }
 
 /** Entry level comes first, then the order the server gave. */
@@ -73,7 +84,8 @@ export function filterEntries(entries: Entry[], f: Filters) {
     .filter(
       (e) =>
         (f.track === 'all' || e.tracks.includes(f.track)) &&
-        (f.level === 'all' || e.level === f.level)
+        (f.level === 'all' || e.level === f.level) &&
+        (f.region === 'all' || e.region === f.region)
     )
     .sort((a, b) => mid(a) - mid(b))
 }

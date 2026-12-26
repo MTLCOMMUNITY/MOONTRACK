@@ -7,13 +7,16 @@ import {
   type TrackerItem,
   type ZthStatus,
   TRACKS,
+  addDays,
   filterEntries,
   isDue,
+  today,
 } from '@/lib/zero-to-hired'
 import {
   useZthAction,
   useZthList,
   useZthTracker,
+  useZthTrackerAction,
 } from '@/hooks/use-zero-to-hired'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -27,10 +30,30 @@ import { Tracker } from './tracker'
 
 type Tab = 'job' | 'place' | 'tracker'
 
-function Tiles({ status, items }: { status: ZthStatus; items: TrackerItem[] }) {
+/** What to do next. Never says there is nothing to follow up while a date is set. */
+function followUp(items: TrackerItem[]) {
+  const due = items.filter((t) => isDue(t)).length
+  if (due > 0) return `${due} to follow up today`
+  const next = items
+    .filter((t) => t.follow_up_on && t.status !== 'replied')
+    .map((t) => t.follow_up_on as string)
+    .sort()[0]
+  return next
+    ? `Next follow-up ${fmtDate(next).slice(0, 6)}`
+    : 'No follow-ups yet'
+}
+
+function Tiles({
+  status,
+  items,
+  loading,
+}: {
+  status: ZthStatus
+  items: TrackerItem[]
+  loading: boolean
+}) {
   const left = status.days_left ?? 0
   const ended = status.state === 'ended'
-  const due = items.filter((t) => isDue(t)).length
   const applied = items.filter((t) => t.status !== 'saved').length
   return (
     <section className='grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4'>
@@ -52,13 +75,15 @@ function Tiles({ status, items }: { status: ZthStatus; items: TrackerItem[] }) {
         tone='grey'
         label='Saved'
         value={items.length - applied}
-        note='Not applied yet'
+        note={loading ? undefined : 'Not applied yet'}
+        loading={loading}
       />
       <StatTile
         tone='mint'
         label='Applied'
         value={applied}
-        note={due > 0 ? `${due} to follow up today` : 'Nothing to follow up'}
+        note={loading ? undefined : followUp(items)}
+        loading={loading}
       />
     </section>
   )
@@ -78,7 +103,7 @@ function Pick({
   children: React.ReactNode
 }) {
   return (
-    <div className='relative min-w-0 sm:w-52'>
+    <div className='relative min-w-0 sm:w-44'>
       <select
         id={id}
         aria-label={label}
@@ -113,10 +138,12 @@ export function Opened({
   const list = useZthList(userId, true, status.state)
   const tracker = useZthTracker(userId, true)
   const act = useZthAction()
+  const track = useZthTrackerAction(userId)
   const [tab, setTab] = useState<Tab>('job')
   const [filters, setFilters] = useState<Filters>({
     track: 'all',
     level: 'all',
+    region: 'all',
   })
   const [viewing, setViewing] = useState<Entry | null>(null)
   const [reporting, setReporting] = useState<Entry | null>(null)
@@ -127,9 +154,13 @@ export function Opened({
   const count = (kind: Entry['kind']) =>
     entries.filter((e) => e.kind === kind).length
 
-  async function run(name: string, args: Record<string, unknown>) {
+  async function run(
+    name: string,
+    args: Record<string, unknown>,
+    change: (items: TrackerItem[]) => TrackerItem[]
+  ) {
     try {
-      await act(name, args)
+      await track(name, args, change)
       return true
     } catch (e) {
       toast.error((e as Error).message)
@@ -137,26 +168,65 @@ export function Opened({
     }
   }
 
+  /** The row as it will look once saved. The real one replaces it a moment later. */
+  const newItem = (e: Entry): TrackerItem => ({
+    id: `new-${e.id}`,
+    entry_id: e.id,
+    entry_name: e.name,
+    entry_url: e.apply_url,
+    status: 'saved',
+    applied_on: null,
+    follow_up_on: null,
+    note: null,
+  })
+
   function toggleSave(e: Entry) {
     const saved = savedBy.get(e.id)
-    if (!saved) return run('zth_track', { p_entry: e.id })
+    if (!saved)
+      return run('zth_track', { p_entry: e.id }, (l) => [newItem(e), ...l])
+    if (saved.id.startsWith('new-')) return // Still saving the first tap.
     if (saved.status !== 'saved') {
       setViewing(null)
       setTab('tracker')
       toast('You already applied here, so it stays in your tracker.')
       return
     }
-    return run('zth_untrack', { p_id: saved.id })
+    return remove(saved.id)
+  }
+
+  const remove = (id: string) =>
+    run('zth_untrack', { p_id: id }, (l) => l.filter((t) => t.id !== id))
+
+  async function markApplied(id: string) {
+    const e = entries.find((x) => x.id === id)
+    const ok = await run('zth_mark_applied', { p_entry: id }, (l) => {
+      const old = l.find((t) => t.entry_id === id) ?? (e && newItem(e))
+      if (!old || old.status !== 'saved') return l
+      return [
+        {
+          ...old,
+          status: 'applied',
+          applied_on: today(),
+          follow_up_on: addDays(today(), 7),
+        },
+        ...l.filter((t) => t.entry_id !== id),
+      ]
+    })
+    if (ok) toast.success('Added to your tracker. Follow up in 7 days.')
   }
 
   const saveItem = async (t: TrackerItem) => {
-    await run('zth_track_update', {
-      p_id: t.id,
-      p_status: t.status,
-      p_applied_on: t.applied_on,
-      p_follow_up_on: t.follow_up_on,
-      p_note: t.note,
-    })
+    await run(
+      'zth_track_update',
+      {
+        p_id: t.id,
+        p_status: t.status,
+        p_applied_on: t.applied_on,
+        p_follow_up_on: t.follow_up_on,
+        p_note: t.note,
+      },
+      (l) => l.map((x) => (x.id === t.id ? t : x))
+    )
   }
 
   function results(kind: Entry['kind']) {
@@ -177,7 +247,7 @@ export function Opened({
           text={
             count(kind) === 0
               ? 'We only add something after it passes our checks.'
-              : 'Try another track or level.'
+              : 'Try another track, level or location.'
           }
         />
       )
@@ -196,15 +266,20 @@ export function Opened({
     )
   }
 
-  const tabs: { id: Tab; label: string; n: number }[] = [
-    { id: 'job', label: 'Jobs', n: count('job') },
-    { id: 'place', label: 'Platforms', n: count('place') },
-    { id: 'tracker', label: 'My tracker', n: items.length },
+  const known = !list.isLoading && !list.isError
+  const tabs: { id: Tab; label: string; n: number | null }[] = [
+    { id: 'job', label: 'Jobs', n: known ? count('job') : null },
+    { id: 'place', label: 'Platforms', n: known ? count('place') : null },
+    {
+      id: 'tracker',
+      label: 'My tracker',
+      n: tracker.data ? items.length : null,
+    },
   ]
 
   return (
     <>
-      <Tiles status={status} items={items} />
+      <Tiles status={status} items={items} loading={!tracker.data} />
 
       <Tabs
         value={tab}
@@ -219,7 +294,14 @@ export function Opened({
               className='h-10 rounded-xl px-2 font-semibold text-muted-foreground data-[state=active]:bg-white data-[state=active]:text-foreground sm:px-5'
             >
               {t.label}
-              <span className='font-medium text-muted-foreground'>{t.n}</span>
+              {t.n === null ? (
+                <Skeleton
+                  aria-label='Loading'
+                  className='h-4 w-4 rounded-full bg-black/10'
+                />
+              ) : (
+                <span className='font-medium text-muted-foreground'>{t.n}</span>
+              )}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -233,6 +315,23 @@ export function Opened({
                   : about[kind]}
               </p>
               <div className='grid grid-cols-2 gap-2 sm:flex'>
+                <div className='col-span-2 sm:contents'>
+                  <Pick
+                    id={`zth-region-${kind}`}
+                    label='Nigeria or International'
+                    value={filters.region}
+                    onChange={(v) =>
+                      setFilters((f) => ({
+                        ...f,
+                        region: v as Filters['region'],
+                      }))
+                    }
+                  >
+                    <option value='all'>All locations</option>
+                    <option value='nigeria'>Nigeria only</option>
+                    <option value='international'>International only</option>
+                  </Pick>
+                </div>
                 <Pick
                   id={`zth-track-${kind}`}
                   label='Track'
@@ -268,14 +367,14 @@ export function Opened({
         ))}
 
         <TabsContent value='tracker'>
-          {tracker.isLoading ? (
+          {!tracker.data ? (
             <Skeleton className='h-56 w-full rounded-3xl' />
           ) : (
             <Tracker
               items={items}
               listedIds={new Set(entries.map((e) => e.id))}
               onSave={saveItem}
-              onRemove={(id) => run('zth_untrack', { p_id: id })}
+              onRemove={remove}
             />
           )}
         </TabsContent>
@@ -299,12 +398,7 @@ export function Opened({
         onClose={() => setViewing(null)}
       />
 
-      <AppliedDialog
-        onYes={async (id) => {
-          if (await run('zth_mark_applied', { p_entry: id }))
-            toast.success('Added to your tracker. Follow up in 7 days.')
-        }}
-      />
+      <AppliedDialog onYes={markApplied} />
 
       <ReportDialog
         entry={reporting}

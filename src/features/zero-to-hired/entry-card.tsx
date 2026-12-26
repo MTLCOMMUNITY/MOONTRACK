@@ -4,7 +4,7 @@ import {
   IconBookmarkFilled,
   IconCircleCheck,
 } from '@tabler/icons-react'
-import { type Entry, splitName, tracksLabel } from '@/lib/zero-to-hired'
+import { REGION, type Entry, splitName, tracksLabel } from '@/lib/zero-to-hired'
 import { Button } from '@/components/ui/button'
 import { Pill, fmtDate } from '@/components/mt'
 
@@ -25,10 +25,12 @@ export function EntryCard({
     <article className='flex min-w-0 flex-col rounded-3xl border bg-white p-5'>
       <div className='flex h-9 items-center justify-between gap-2'>
         <div className='flex min-w-0 gap-1.5'>
+          <Pill tone={e.region === 'nigeria' ? 'cream' : 'lavender'}>
+            {REGION[e.region]}
+          </Pill>
           <Pill tone={e.level === 'beginner' ? 'green' : 'sky'}>
             {e.level === 'beginner' ? 'Entry level' : 'Mid level'}
           </Pill>
-          <Pill tone='grey'>{tracksLabel(e.tracks)}</Pill>
         </div>
         {onSave && (
           <button
@@ -60,6 +62,9 @@ export function EntryCard({
       </div>
 
       <div className='mt-4 flex flex-col gap-1 border-t pt-4'>
+        <p className='truncate text-xs text-[#4a5060]'>
+          {tracksLabel(e.tracks)} · {e.experience}
+        </p>
         <p className='truncate text-sm font-semibold'>
           {e.pay || 'Pay not published'}
         </p>
