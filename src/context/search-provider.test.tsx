@@ -62,7 +62,7 @@ describe('SearchProvider and CommandMenu', () => {
 
   it('renders the command palette when the palette is open', async () => {
     const screen = await renderWithSearchProvider()
-    const { getByPlaceholder, getByText } = screen
+    const { getByPlaceholder, getByRole, getByText } = screen
 
     await openCommandPalette(screen)
 
@@ -73,7 +73,7 @@ describe('SearchProvider and CommandMenu', () => {
     await expect.element(getByText('Light')).toBeInTheDocument()
     await expect.element(getByText('Dark')).toBeInTheDocument()
     await expect.element(getByText('System')).toBeInTheDocument()
-    await expect.element(getByText('Dashboard')).toBeInTheDocument()
+    await expect.element(getByRole('option', { name: 'Home' })).toBeInTheDocument()
   })
 
   it('does not show the dialog content when search is closed', async () => {
@@ -117,13 +117,13 @@ describe('SearchProvider and CommandMenu', () => {
       .not.toBeInTheDocument()
   })
 
-  it('navigates for nested sidebar items (group with sub-items)', async () => {
+  it('opens Settings from the palette', async () => {
     const screen = await renderWithSearchProvider()
     const { getByPlaceholder, getByRole } = screen
 
     await openCommandPalette(screen)
 
-    await userEvent.click(getByRole('option', { name: 'Settings Profile' }))
+    await userEvent.click(getByRole('option', { name: 'Settings' }))
 
     expect(mocks.navigate).toHaveBeenCalledWith({ to: '/settings' })
     await expect
