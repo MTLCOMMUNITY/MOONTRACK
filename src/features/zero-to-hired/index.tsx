@@ -155,11 +155,7 @@ export function ZeroToHired() {
                 <>
                   <p className='text-lg font-bold'>
                     {status.test
-<<<<<<< HEAD
-                      ? 'Test access: opened early for you.'
-=======
                       ? 'The MTL team opened this for you.'
->>>>>>> cv-builder
                       : 'Unlocked. Tap to start.'}
                   </p>
                   <p className='max-w-xl text-sm text-[#4a5060]'>

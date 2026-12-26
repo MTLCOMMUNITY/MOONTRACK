@@ -281,10 +281,7 @@ export function Opened({
   return (
     <>
       <Tiles status={status} items={items} loading={!tracker.data} />
-<<<<<<< HEAD
-=======
       <CvLine userId={userId} />
->>>>>>> cv-builder
 
       <Tabs
         value={tab}
