@@ -155,7 +155,7 @@ export function ZeroToHired() {
                 <>
                   <p className='text-lg font-bold'>
                     {status.test
-                      ? 'Test access: opened early for you.'
+                      ? 'The MTL team opened this for you.'
                       : 'Unlocked. Tap to start.'}
                   </p>
                   <p className='max-w-xl text-sm text-[#4a5060]'>
@@ -188,7 +188,9 @@ export function ZeroToHired() {
                 </>
               )}
             </section>
-            <HowItWorks done={status.state === 'ready' ? 1 : 0} />
+            <HowItWorks
+              done={status.state === 'ready' && !status.test ? 1 : 0}
+            />
             {status.state === 'locked' && <Previews userId={userId} />}
           </>
         )}
