@@ -104,6 +104,15 @@ export function AppSidebar() {
               <IconX className='size-6' />
             </Button>
           </SidebarMenuItem>
+          {/* The closed menu on a computer is a thin strip. This opens it again. */}
+          <SidebarMenuItem className='hidden justify-center pt-2 group-data-[collapsible=icon]:flex'>
+            <SidebarTrigger
+              variant='outline'
+              aria-label='Open menu'
+              title='Open menu'
+              className='size-9 shrink-0 bg-white [&_svg]:size-5!'
+            />
+          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent className='px-1'>
