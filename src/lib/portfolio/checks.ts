@@ -2,7 +2,7 @@ import { CLAIMS, LONG_NUMBER, SENSITIVE, wording } from '@/lib/cv/checks'
 import { linkProblem } from '@/lib/cv/text'
 import { guideFor } from '@/lib/cv/tracks'
 import { isEmptyRow } from '@/lib/cv/types'
-import { type Pf, socialProblem, waNumber } from './types'
+import { type Pf, showsLinkedIn, socialProblem, waNumber } from './types'
 
 export type PfStep =
   | 'you'
@@ -33,6 +33,12 @@ export function checkPf(pf: Pf): PfNote[] {
     notes.push({ level: 'tip', step, text, row })
   /** Anyone can open this page, so nothing private may slip into the ordinary text. */
   const open = (step: PfStep, text: string, row?: string) => {
+    if (/\bexample\s*:/i.test(text))
+      fix(
+        step,
+        'This still has our example in it. Take it out and write your own words.',
+        row
+      )
     if (SENSITIVE.test(text) || LONG_NUMBER.test(text) || PHONE.test(text))
       fix(
         step,
@@ -174,6 +180,11 @@ export function checkPf(pf: Pf): PfNote[] {
     fix(
       'contact',
       'Add your LinkedIn or switch on your email, so employers can reach you.'
+    )
+  else if (!showsLinkedIn(pf))
+    tip(
+      'contact',
+      'Your LinkedIn is not on your page. Most employers look for it first.'
     )
   // The same advice can come from several boxes. Say it once.
   return notes.filter(

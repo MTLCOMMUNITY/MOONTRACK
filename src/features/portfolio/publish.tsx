@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   IconBrandWhatsapp,
   IconCheck,
@@ -87,7 +87,16 @@ function Review({
 }
 
 /** The link, big enough to read and tap, with the ways to share it. */
-function LinkBox({ slug, at }: { slug: string; at: string }) {
+function LinkBox({
+  slug,
+  at,
+  quiet,
+}: {
+  slug: string
+  at: string
+  /** The page is out of date, so sharing must not look like the next step. */
+  quiet: boolean
+}) {
   const [copied, setCopied] = useState(false)
   const url = linkTo(slug)
   async function copy() {
@@ -106,7 +115,8 @@ function LinkBox({ slug, at }: { slug: string; at: string }) {
       </p>
       <Button
         size='lg'
-        className='h-12 w-full rounded-2xl font-bold'
+        variant={quiet ? 'outline' : 'default'}
+        className={cn('h-12 w-full rounded-2xl font-bold', quiet && 'bg-white')}
         onClick={copy}
       >
         {copied ? <IconCheck /> : <IconCopy />}
@@ -132,6 +142,41 @@ function LinkBox({ slug, at }: { slug: string; at: string }) {
           </a>
         </Button>
       </div>
+    </div>
+  )
+}
+
+/** Stays the page's own cream until the page is drawn, so there is never a white flash. */
+function PreviewFrame({ html, wide }: { html: string; wide: boolean }) {
+  const [drawn, setDrawn] = useState(false)
+  useEffect(() => {
+    // Slow pictures must not keep the page hidden.
+    const timer = window.setTimeout(() => setDrawn(true), 1500)
+    return () => window.clearTimeout(timer)
+  }, [])
+  return (
+    <div
+      className={cn(
+        'relative h-[72svh] min-h-120 w-full overflow-hidden rounded-3xl border bg-[#fdf8ec]',
+        !wide && 'lg:mx-auto lg:max-w-[400px]'
+      )}
+    >
+      {!drawn && (
+        <p className='absolute inset-0 grid place-items-center text-sm font-semibold text-[#6a6558]'>
+          Preparing your page
+        </p>
+      )}
+      <iframe
+        title='Preview of your portfolio page'
+        srcDoc={html}
+        onLoad={() => setDrawn(true)}
+        // No scripts can run in here. It only draws the page.
+        sandbox='allow-same-origin allow-popups allow-popups-to-escape-sandbox'
+        className={cn(
+          'size-full transition-opacity duration-200',
+          drawn ? 'opacity-100' : 'opacity-0'
+        )}
+      />
     </div>
   )
 }
@@ -201,7 +246,7 @@ export function Publish({
       })
       toast.success(
         online
-          ? 'Your page is updated.'
+          ? 'Your page is updated. Everyone sees the new one now.'
           : 'Your page is online. Copy your link.'
       )
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -265,9 +310,6 @@ export function Publish({
                   : 'Not online'}
             </Pill>
           </div>
-          {online && live.slug && !renaming && (
-            <LinkBox slug={live.slug} at={live.at} />
-          )}
           {(!live.slug || renaming) && !saved.taken_down && (
             <LinkName
               value={name}
@@ -299,14 +341,16 @@ export function Publish({
               </Button>
             </div>
           )}
+          {online && !upToDate && !renaming && (
+            <p role='status' className='text-sm leading-relaxed'>
+              <b>People still see your old page.</b> Tap Update my page first,
+              then share your link.
+            </p>
+          )}
           {!upToDate && !renaming && (
             <Button
               size='lg'
-              variant={online ? 'outline' : 'default'}
-              className={cn(
-                'h-12 w-full rounded-2xl font-bold',
-                online && 'border-gold bg-white'
-              )}
+              className='h-12 w-full rounded-2xl font-bold'
               disabled={blocked || busy || (!live.slug && !canUse(nameState))}
               onClick={() =>
                 online || page.projects.some((p) => p.image)
@@ -320,6 +364,9 @@ export function Publish({
                   ? 'Update my page'
                   : 'Publish my page'}
             </Button>
+          )}
+          {online && live.slug && !renaming && (
+            <LinkBox slug={live.slug} at={live.at} quiet={!upToDate} />
           )}
           <p className='text-xs leading-relaxed text-[#4a5060]'>
             {saved.taken_down
@@ -370,16 +417,7 @@ export function Publish({
             ))}
           </div>
         </div>
-        <iframe
-          title='Preview of your portfolio page'
-          srcDoc={html}
-          // No scripts can run in here. It only draws the page.
-          sandbox='allow-same-origin allow-popups allow-popups-to-escape-sandbox'
-          className={cn(
-            'h-[72svh] min-h-120 w-full rounded-3xl border bg-white',
-            !wide && 'lg:mx-auto lg:max-w-[400px]'
-          )}
-        />
+        <PreviewFrame html={html} wide={wide} />
         {online && (
           <button
             type='button'

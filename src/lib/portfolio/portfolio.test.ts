@@ -308,6 +308,29 @@ describe('checks', () => {
       /could be about anyone/
     )
   })
+  it('stops our own example text, and mentions a missing LinkedIn', () => {
+    const left = ready({
+      proof: [
+        {
+          ...(ready().proof[0] ?? {
+            id: 'x',
+            where: '',
+            when: '',
+            link: '',
+            what: 'Intern',
+          }),
+          did: 'Put each task on its own line. Example: Edited two videos',
+        },
+      ],
+    })
+    expect(
+      checkPf(left).some((n) => n.level === 'fix' && n.step === 'proof')
+    ).toBe(true)
+    expect(says(ready())).toMatch(/LinkedIn is not on your page/)
+    const li = { ...blankPfLink('LinkedIn'), url: 'linkedin.com/in/ada' }
+    expect(says(ready({ links: [li] }))).not.toMatch(/LinkedIn/)
+    expect(says(ready({ links: [{ ...li, show: false }] }))).toMatch(/LinkedIn/)
+  })
   it('builds the main line, and fixes small letters in a name', () => {
     const want =
       'I design phone screens for small shops, so they can sell online.'

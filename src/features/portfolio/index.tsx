@@ -11,6 +11,7 @@ import {
   hasCv,
   pfFromCv,
   readPf,
+  showsLinkedIn,
   toPage,
 } from '@/lib/portfolio/types'
 import { cn } from '@/lib/utils'
@@ -18,11 +19,13 @@ import { useCurrentUser } from '@/hooks/use-current-user'
 import { useDraftSaver } from '@/hooks/use-draft-saver'
 import { type SavedPf, usePortfolio } from '@/hooks/use-portfolio'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { EmptyState, PageHeading } from '@/components/mt'
+import { Preparing } from '@/components/preparing'
 import { SaveLine } from '@/features/cv'
-import { Notes, Preparing } from '@/features/cv/fields'
+import { Notes } from '@/features/cv/fields'
 import { type Live, Publish, usedPictures } from './publish'
 import { PF_STEPS, PfStepForm } from './steps'
 
@@ -50,6 +53,8 @@ function Builder({ saved }: { saved: SavedPf }) {
     at: saved.published_at ?? new Date().toISOString(),
   })
   const { state, save, flush } = useDraftSaver<Pf>('zth_pf_save', () => {})
+  const [noLinkedIn, setNoLinkedIn] = useState(false)
+  const asked = useRef(false)
   const top = useRef<HTMLDivElement>(null)
   const moved = useRef(false)
   const notes = useMemo(() => checkPf(pf), [pf])
@@ -93,6 +98,11 @@ function Builder({ saved }: { saved: SavedPf }) {
     if (!seen.has(step.id)) {
       setSeen(new Set([...seen, step.id]))
       if (problems.length) return
+    }
+    // Asked once, right before the preview, so nobody shares a page without it by accident.
+    if (step.id === 'contact' && !asked.current && !showsLinkedIn(pf)) {
+      setNoLinkedIn(true)
+      return
     }
     go(at + 1)
   }
@@ -142,6 +152,19 @@ function Builder({ saved }: { saved: SavedPf }) {
         </ol>
       </div>
 
+      <ConfirmDialog
+        open={noLinkedIn}
+        onOpenChange={setNoLinkedIn}
+        title='Your LinkedIn is missing'
+        desc='Employers usually look for LinkedIn first. If you have one, add it now and it becomes the first button on your page.'
+        cancelBtnText='Add my LinkedIn'
+        confirmText='Continue without it'
+        handleConfirm={() => {
+          asked.current = true
+          setNoLinkedIn(false)
+          go(at + 1)
+        }}
+      />
       {step ? (
         <section className='flex max-w-3xl flex-col gap-6'>
           {at === 0 && !saved.draft && (

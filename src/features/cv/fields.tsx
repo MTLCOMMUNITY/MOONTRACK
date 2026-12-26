@@ -2,7 +2,6 @@ import { type ReactNode, useId, useState } from 'react'
 import {
   IconAlertCircle,
   IconArrowUp,
-  IconLoader2,
   IconPlus,
   IconTrash,
 } from '@tabler/icons-react'
@@ -193,19 +192,6 @@ export function MonthPick({
         </select>
       </div>
     </fieldset>
-  )
-}
-
-/** Says what is happening while something loads, instead of an empty box. */
-export function Preparing({ text }: { text: string }) {
-  return (
-    <div
-      role='status'
-      className='flex h-80 w-full flex-col items-center justify-center gap-3 rounded-3xl bg-muted/60 text-center'
-    >
-      <IconLoader2 size={28} className='animate-spin text-gold' />
-      <p className='text-base font-bold'>{text}</p>
-    </div>
   )
 }
 
