@@ -56,6 +56,43 @@ function cover(
  * Makes a phone photo small before it is sent: a sharp picture of about 100 KB.
  * Redrawing it also removes hidden details, such as where the photo was taken.
  */
+const PAPER = '#f8efd9'
+
+/** Phone screenshots are kept whole. Their file name starts with "t", so the page knows. */
+export const isTall = (path: string) => path.split('/').pop()?.startsWith('t')
+
+/** The whole phone screen on a soft background. Only a very long page is cut, from the bottom. */
+async function wholeScreen(i: HTMLImageElement) {
+  const { c, x } = board(900, 1000)
+  x.fillStyle = PAPER
+  x.fillRect(0, 0, 900, 1000)
+  const ratio = Math.min(2.3, i.naturalHeight / i.naturalWidth)
+  const h = Math.min(920, 800 * ratio)
+  const w = h / ratio
+  const box: [number, number, number, number] = [
+    (900 - w) / 2,
+    (1000 - h) / 2,
+    w,
+    h,
+  ]
+  x.save()
+  x.shadowColor = 'rgba(60,45,10,.22)'
+  x.shadowBlur = 36
+  x.shadowOffsetY = 12
+  x.fillStyle = '#ffffff'
+  x.beginPath()
+  x.roundRect(...box, 34)
+  x.fill()
+  x.restore()
+  x.save()
+  x.beginPath()
+  x.roundRect(...box, 34)
+  x.clip()
+  cover(x, i, box, true)
+  x.restore()
+  return c
+}
+
 export async function shrink(file: File, use: 'project' | 'photo') {
   if (file.size > 25_000_000)
     throw new Error('This picture is too big. Try one under 25 MB.')
@@ -63,20 +100,28 @@ export async function shrink(file: File, use: 'project' | 'photo') {
   try {
     const i = await load(url)
     const [w, h] = use === 'photo' ? [264, 264] : [1120, 700]
-    const { c, x } = board(w, h)
-    // Screenshots of long pages look best from the top.
-    const tall = i.naturalHeight > i.naturalWidth
-    cover(x, i, [0, 0, w, h], use === 'project' && tall)
+    const tall = use === 'project' && i.naturalHeight > i.naturalWidth * 1.15
+    let c: HTMLCanvasElement
+    if (tall) c = await wholeScreen(i)
+    else {
+      const b = board(w, h)
+      cover(b.x, i, [0, 0, w, h])
+      c = b.c
+    }
     let blob = await toJpeg(c, 0.8)
     if (blob.size > 260_000) blob = await toJpeg(c, 0.6)
-    return blob
+    return { blob, tall }
   } finally {
     URL.revokeObjectURL(url)
   }
 }
 
-export async function upload(folder: string, blob: Blob): Promise<string> {
-  const path = `${folder}/${crypto.randomUUID().replace(/-/g, '')}.jpg`
+export async function upload(
+  folder: string,
+  blob: Blob,
+  tall = false
+): Promise<string> {
+  const path = `${folder}/${tall ? 't' : ''}${crypto.randomUUID().replace(/-/g, '')}.jpg`
   const { error } = await bucket().upload(path, blob, {
     contentType: 'image/jpeg',
     cacheControl: '31536000',
@@ -139,7 +184,11 @@ export async function shareCard(doc: PageDoc): Promise<Blob> {
     x.beginPath()
     x.roundRect(680, 75, 620, 480, 36)
     x.clip()
-    cover(x, pic, [680, 75, 620, 480])
+    if (path && isTall(path)) {
+      x.fillStyle = PAPER
+      x.fillRect(680, 75, 620, 480)
+      x.drawImage(pic, 724, 75, 432, 480)
+    } else cover(x, pic, [680, 75, 620, 480])
     x.restore()
   }
   const width = pic ? 550 : 1040

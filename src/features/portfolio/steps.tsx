@@ -11,6 +11,8 @@ import {
   blankPfLink,
   blankPfProject,
   blankProof,
+  buildLine,
+  nameCase,
   socialProblem,
   tidySocial,
 } from '@/lib/portfolio/types'
@@ -67,6 +69,7 @@ export const PF_STEPS: { id: PfStep; title: string; intro: string }[] = [
 ]
 
 function You({ pf, set, folder, tidy }: PfStepProps) {
+  const [fixed, setFixed] = useState(false)
   return (
     <div className='flex flex-col gap-5'>
       <div className='grid gap-5 sm:grid-cols-2'>
@@ -77,6 +80,13 @@ function You({ pf, set, folder, tidy }: PfStepProps) {
           maxLength={120}
           value={pf.name}
           onChange={(name) => set({ name })}
+          onLeave={() => {
+            // Once only, so someone who really wants small letters can have them.
+            const name = nameCase(pf.name)
+            if (fixed || name === pf.name) return
+            setFixed(true)
+            set({ name })
+          }}
         />
         <Field
           label='Location'
@@ -154,7 +164,47 @@ const EXAMPLES: Record<Track, [line: string, about: string]> = {
   ],
 }
 
+/** Three small blanks that become one strong line. */
+function LineHelper({ onChange }: { onChange: (line: string) => void }) {
+  const [parts, setParts] = useState({ make: '', who: '', can: '' })
+  const put = (patch: Partial<typeof parts>) => {
+    const next = { ...parts, ...patch }
+    setParts(next)
+    const line = buildLine(next.make, next.who, next.can)
+    if (line) onChange(line)
+  }
+  return (
+    <div className='flex flex-col gap-4 rounded-3xl border bg-white p-4 sm:p-5'>
+      <p className='text-sm font-semibold'>
+        Fill these three and we write the line for you
+      </p>
+      <Field
+        label='I …'
+        example='What you do. Example: design simple phone screens'
+        maxLength={42}
+        value={parts.make}
+        onChange={(make) => put({ make })}
+      />
+      <Field
+        label='for …'
+        example='Who you do it for. Example: small shops'
+        maxLength={32}
+        value={parts.who}
+        onChange={(who) => put({ who })}
+      />
+      <Field
+        label='so they can …'
+        example='What it helps them do. Example: sell online'
+        maxLength={38}
+        value={parts.can}
+        onChange={(can) => put({ can })}
+      />
+    </div>
+  )
+}
+
 function About({ pf, set }: PfStepProps) {
+  const [help, setHelp] = useState(!pf.headline.trim())
   const [line, short] =
     Object.entries(EXAMPLES).find(([k]) => k === pf.track)?.[1] ??
     EXAMPLES['product-design']
@@ -173,14 +223,28 @@ function About({ pf, set }: PfStepProps) {
   const n = pf.about.trim().length
   return (
     <div className='flex flex-col gap-7'>
-      <Field
-        label='Your main line'
-        example={`Say what you do and who it helps. It shows big under your name. Example: ${line}`}
-        rows={2}
-        maxLength={110}
-        value={pf.headline}
-        onChange={(headline) => set({ headline })}
-      />
+      {help && <LineHelper onChange={(headline) => set({ headline })} />}
+      <div className='flex flex-col items-start gap-1'>
+        <div className='w-full'>
+          <Field
+            label='Your main line'
+            example={`Say what you do and who it helps. It shows big under your name. Example: ${line}`}
+            rows={2}
+            maxLength={140}
+            value={pf.headline}
+            onChange={(headline) => set({ headline })}
+          />
+        </div>
+        {!help && (
+          <button
+            type='button'
+            onClick={() => setHelp(true)}
+            className='min-h-11 text-sm font-semibold text-gold underline-offset-4 hover:underline'
+          >
+            Help me write it
+          </button>
+        )}
+      </div>
       <div className='flex flex-col gap-1.5'>
         <Field
           label='Short paragraph about you'
@@ -238,7 +302,7 @@ function Projects({ pf, set, notes, folder, tidy }: PfStepProps) {
         <>
           <PictureField
             label='Picture'
-            hint='A clear screenshot works best. Without one, the card still looks complete.'
+            hint='A phone screenshot is fine. We show the whole screen.'
             use='project'
             value={p.image}
             folder={folder}

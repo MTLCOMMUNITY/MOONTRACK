@@ -13,6 +13,8 @@ import {
   socialProblem,
   tidySocial,
   blankPfLink,
+  buildLine,
+  nameCase,
   slugFor,
   toPage,
   waNumber,
@@ -46,6 +48,9 @@ const cv = {
   links: [{ id: 'a', kind: 'Behance', url: 'behance.net/ada' }],
   summary: 'Junior Product Designer in Lagos.',
 }
+/** From the CV, with the two things publishing needs. */
+const ready = (o: Partial<Pf> = {}): Pf =>
+  pf({ headline: 'I design screens for shops.', showEmail: true, ...o })
 const pf = (o: Partial<Pf> = {}): Pf => ({ ...pfFromCv(cv, {}), ...o })
 const pic = `${'a'.repeat(8)}-aaaa-aaaa-aaaa-${'a'.repeat(12)}/abcdef123.jpg`
 const html = (p: Pf, extra = {}) =>
@@ -286,7 +291,39 @@ describe('the public page', () => {
 
 describe('checks', () => {
   it('lets an honest page through', () => {
-    expect(checkPf(pf()).filter((n) => n.level === 'fix')).toEqual([])
+    expect(checkPf(ready()).filter((n) => n.level === 'fix')).toEqual([])
+  })
+  it('needs a main line and a way to reach them, and questions a vague line', () => {
+    const fixes = (p: Pf) =>
+      checkPf(p)
+        .filter((n) => n.level === 'fix')
+        .map((n) => n.step)
+    expect(fixes(ready({ headline: ' ' }))).toEqual(['about'])
+    expect(fixes(ready({ showEmail: false, showWhatsapp: true }))).toEqual([
+      'contact',
+    ])
+    const li = { ...blankPfLink('LinkedIn'), url: 'linkedin.com/in/ada' }
+    expect(fixes(ready({ showEmail: false, links: [li] }))).toEqual([])
+    expect(says(ready({ headline: 'I am hardworking and creative' }))).toMatch(
+      /could be about anyone/
+    )
+  })
+  it('builds the main line, and fixes small letters in a name', () => {
+    const want =
+      'I design phone screens for small shops, so they can sell online.'
+    expect(
+      buildLine('design phone screens', 'small shops', 'sell online')
+    ).toBe(want)
+    expect(
+      buildLine(
+        'I Design phone screens.',
+        'for small shops,',
+        'so they can Sell online!'
+      )
+    ).toBe(want)
+    expect(buildLine('design', '', 'sell')).toBe('')
+    expect(nameCase('ada obi-ọlá')).toBe('Ada Obi-Ọlá')
+    expect(nameCase('Ada de Souza')).toBe('Ada de Souza')
   })
   it('stops private numbers and wrong contact details, and warns about claims', () => {
     for (const about of [
@@ -352,7 +389,7 @@ describe('checks', () => {
       true
     )
     expect(
-      checkPf(pf({ links: [{ ...bad, show: false }] })).some(
+      checkPf(ready({ links: [{ ...bad, show: false }] })).some(
         (n) => n.level === 'fix'
       )
     ).toBe(false)

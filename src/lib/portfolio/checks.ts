@@ -21,6 +21,8 @@ export type PfNote = {
 }
 
 const PHONE = /(?:\+?234|\b0)[\s-]?[789][01]\d(?:[\s-]?\d){7}\b/
+const VAGUE =
+  /\b(hard ?-?working|creative|motivated|passionate|team player|dedicated|fast learner)\b/i
 const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i
 
 export function checkPf(pf: Pf): PfNote[] {
@@ -53,10 +55,7 @@ export function checkPf(pf: Pf): PfNote[] {
   if (!guideFor(pf.track)) fix('skills', 'Choose your track.')
   if (!pf.location.trim()) tip('you', 'Add your city and country.')
   if (!pf.headline.trim())
-    tip(
-      'about',
-      'Add your main line: what you do and who it helps. It is the first thing people read after your name.'
-    )
+    fix('about', 'Add your main line: what you do and who it helps.')
   if (
     pf.level === 'none' &&
     guideFor(pf.track) &&
@@ -84,6 +83,11 @@ export function checkPf(pf: Pf): PfNote[] {
   }
   const line = pf.headline.trim()
   if (line) {
+    if (line.length < 20 || VAGUE.test(line))
+      tip(
+        'about',
+        'Your main line could be about anyone. Say what you make and who it helps.'
+      )
     if (CLAIMS.test(line) || /\b\d+\+?\s*years?\b/i.test(line))
       tip('about', 'You used a number. Keep it only if you can prove it.')
     wording(line).forEach((t) => tip('about', t))
@@ -167,7 +171,7 @@ export function checkPf(pf: Pf): PfNote[] {
       })
   }
   if (!pf.showEmail && !links.some((l) => l.kind === 'LinkedIn'))
-    tip(
+    fix(
       'contact',
       'Add your LinkedIn or switch on your email, so employers can reach you.'
     )

@@ -65,6 +65,8 @@ h2{font-size:22px;line-height:1.25;letter-spacing:-.02em;margin-bottom:14px}
 .cards{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:start}
 .card{background:#fff;border-radius:26px;padding:10px;box-shadow:0 1px 2px rgba(60,45,10,.04),0 10px 30px rgba(60,45,10,.06)}
 .pic{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:18px;background:#f8efd9}
+/* A whole phone screen, on the same soft colour as its picture. */
+.pic.tall{aspect-ratio:9/10;object-fit:contain}
 .in{padding:18px 12px 14px;display:grid;gap:10px;justify-items:start}
 h3{font-size:20px;line-height:1.25;font-weight:700;letter-spacing:-.015em}
 .first h3{font-size:clamp(25px,6.8vw,34px);letter-spacing:-.03em}
@@ -73,8 +75,7 @@ h3{font-size:20px;line-height:1.25;font-weight:700;letter-spacing:-.015em}
 .in .btn{margin-top:8px}
 .bare{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px;padding:16px 14px}
 .bare .in{padding:2px 6px 4px 10px}
-.mark{width:56px;height:56px;border-radius:16px;background:#f8e6b6;position:relative;overflow:hidden}
-.mark:before{content:"";position:absolute;left:12px;right:12px;top:18px;bottom:-8px;border-radius:9px;background:#eebc45}
+.mark{width:56px;height:56px;border-radius:16px;background:#f6dc9a;display:grid;place-items:center;font-size:24px;font-weight:700}
 .about p{font-size:18px;line-height:1.6;max-width:36em}
 .about .chips{margin-top:18px}
 .jobs{display:grid;gap:10px}
@@ -91,6 +92,7 @@ header+section{margin-top:-26px}
 .line{margin-top:30px}
 .cards{gap:20px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .first{grid-column:1/-1;padding:14px}
+.first .pic.tall{aspect-ratio:16/10}
 .first .in{padding:26px 18px 18px}
 .first .in p{max-width:40em}
 .card:nth-child(even):last-child{grid-column:1/-1}
@@ -129,7 +131,7 @@ function linkLabel(l) {
 export function headerLines(doc) {
   const title = str(doc.title, 80)
   const place = str(doc.location, 80)
-  const line = str(doc.headline, 120)
+  const line = str(doc.headline, 150)
   const auto = `${title} in ${place.split(',')[0].trim()}`
   return { title, place, line: line === title || line === auto ? '' : line }
 }
@@ -243,8 +245,8 @@ export function renderPortfolio(doc, o) {
       .filter(Boolean)
     return `<article class="card${i ? '' : ' first'}${pic ? '' : ' bare'}">${
       pic
-        ? `<img class="pic" src="${pic}" alt="Picture of ${named}" width="1120" height="700"${i > 1 ? ' loading="lazy"' : ''} decoding="async">`
-        : `<div class="mark" aria-hidden="true"></div>`
+        ? `<img class="pic${/\/t[a-z0-9]+\.jpg$/.test(str(p.image)) ? ' tall' : ''}" src="${pic}" alt="Picture of ${named}" width="1120" height="700"${i > 1 ? ' loading="lazy"' : ''} decoding="async">`
+        : `<div class="mark" aria-hidden="true">${esc([...str(p.title, 90)][0].toUpperCase())}</div>`
     }<div class="in"><h3>${named}</h3>${paras(p.made)}${row('Made for:', p.audience)}${row('What changed:', p.changed)}${tools.length ? chips(tools) : ''}${
       link
         ? `<a class="btn gold" href="${esc(link)}" ${open} aria-label="View project: ${named}">View project</a>`

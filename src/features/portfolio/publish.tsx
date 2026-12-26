@@ -160,6 +160,7 @@ export function Publish({
   const [typed, setTyped] = useState<string | null>(null)
   const [renaming, setRenaming] = useState(false)
   const [warning, setWarning] = useState(false)
+  const [noPicture, setNoPicture] = useState(false)
   const first = slugFor(pf.name)
   const name = typed ?? live.slug ?? (first.length < 3 ? '' : first)
   const { state: nameState, idea } = useNameState(name)
@@ -307,7 +308,11 @@ export function Publish({
                 online && 'border-gold bg-white'
               )}
               disabled={blocked || busy || (!live.slug && !canUse(nameState))}
-              onClick={publish}
+              onClick={() =>
+                online || page.projects.some((p) => p.image)
+                  ? publish()
+                  : setNoPicture(true)
+              }
             >
               {busy
                 ? 'Putting it online…'
@@ -386,6 +391,26 @@ export function Publish({
         )}
       </div>
 
+      <ConfirmDialog
+        open={noPicture}
+        onOpenChange={setNoPicture}
+        title='Add one picture of your work?'
+        desc='The picture is what makes people stop and look. A phone screenshot is fine.'
+        cancelBtnText='Go back'
+        confirmText='Add a picture'
+        handleConfirm={() => onEdit('projects')}
+      >
+        <button
+          type='button'
+          onClick={() => {
+            setNoPicture(false)
+            publish()
+          }}
+          className='min-h-11 w-fit text-sm font-semibold underline underline-offset-4'
+        >
+          Publish without one
+        </button>
+      </ConfirmDialog>
       <ConfirmDialog
         open={warning}
         onOpenChange={setWarning}

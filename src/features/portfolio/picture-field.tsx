@@ -37,11 +37,11 @@ export function PictureField({
     setBusy(true)
     setError('')
     try {
-      const blob = await shrink(file, use)
+      const { blob, tall } = await shrink(file, use)
       // Clears old pictures first when the folder is full, then tries once more.
-      const path = await upload(folder, blob).catch(async () => {
+      const path = await upload(folder, blob, tall).catch(async () => {
         await beforeUpload()
-        return upload(folder, blob)
+        return upload(folder, blob, tall)
       })
       done.current(path)
     } catch (e) {
@@ -66,7 +66,7 @@ export function PictureField({
         {(value || busy) && (
           <div
             className={cn(
-              'relative flex shrink-0 items-center justify-center overflow-hidden bg-cream',
+              'relative flex shrink-0 items-center justify-center overflow-hidden bg-[#f8efd9]',
               round
                 ? 'size-20 rounded-full'
                 : 'aspect-[16/10] w-full max-w-sm rounded-2xl'
@@ -76,7 +76,10 @@ export function PictureField({
               <img
                 src={pictureUrl(value)}
                 alt=''
-                className='size-full object-cover'
+                className={cn(
+                  'size-full',
+                  round ? 'object-cover' : 'object-contain'
+                )}
               />
             )}
             {busy && (

@@ -116,6 +116,27 @@ export function socialProblem(kind: string, raw: string): string | null {
   return null
 }
 
+/** "ada obi" becomes "Ada Obi". A name with any capital letter is left as they typed it. */
+export const nameCase = (name: string) =>
+  name === name.toLowerCase()
+    ? name.replace(/(^|[\s-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase())
+    : name
+
+/** Joins the three small answers into one line. Empty until all three are there. */
+export function buildLine(make: string, who: string, can: string): string {
+  const tidy = (s: string, start: RegExp) =>
+    clean(s)
+      .replace(start, '')
+      .replace(/[.,;!\s]+$/, '')
+      .trim()
+  const a = tidy(make, /^i\s+/i)
+  const b = tidy(who, /^for\s+/i)
+  const c = tidy(can, /^(so\s+)?(that\s+)?they\s+can\s+/i)
+  const low = (s: string) =>
+    /^[A-Z][a-z]/.test(s) ? s.slice(0, 1).toLowerCase() + s.slice(1) : s
+  return a && b && c ? `I ${low(a)} for ${b}, so they can ${low(c)}.` : ''
+}
+
 export type PfLink = ProofLink & { show: boolean }
 export type Pf = {
   name: string
@@ -201,7 +222,7 @@ export function pfFromCv(
 ): Pf {
   const cv = readCv(saved, account)
   return {
-    name: cv.name,
+    name: nameCase(cv.name),
     track: cv.track,
     level: cv.level,
     location: cv.location,
@@ -301,7 +322,7 @@ export function readPf(saved: unknown): Pf {
     track: guideFor(text(s.track, 40)) ? (s.track as Pf['track']) : '',
     level: s.level === 'aspiring' || s.level === 'none' ? s.level : 'junior',
     location: text(s.location, 80),
-    headline: text(s.headline, 120),
+    headline: text(s.headline, 150),
     photo: text(s.photo, 120),
     about: text(s.about, 700),
     skills: (Array.isArray(s.skills) ? s.skills : [])
