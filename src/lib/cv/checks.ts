@@ -1,5 +1,5 @@
-import { webLink } from './text'
-import { guideFor } from './tracks'
+import { linkProblem, webLink } from './text'
+import { guideFor, titleFor } from './tracks'
 import { type Cv, isEmptyRow } from './types'
 
 /** `fix` stops the download. `tip` is advice they can ignore. */
@@ -8,6 +8,8 @@ export type Note = {
   step: StepId
   /** The row it is about, so the form can show it in the right place. */
   row?: string
+  /** Already shown right under its own box in the form. */
+  inline?: boolean
   text: string
 }
 export type StepId =
@@ -80,6 +82,11 @@ export function checkCv(cv: Cv): Note[] {
       )
   }
 
+  const badLink = (step: StepId, link: string, row: string) => {
+    const text = linkProblem(link)
+    if (text) notes.push({ level: 'fix', step, text, row, inline: true })
+  }
+
   if (cv.name.trim().length < 2) fix('about', 'Add your full name.')
   else if (!/\s/.test(cv.name.trim()))
     tip('about', 'Add your surname too, so employers know what to call you.')
@@ -91,6 +98,11 @@ export function checkCv(cv: Cv): Note[] {
   private_('about', `${cv.name} ${cv.location}`)
 
   if (!guideFor(cv.track)) fix('skills', 'Choose your track.')
+  if (guideFor(cv.track) && cv.level === 'none' && cv.jobs.every(isEmptyRow))
+    tip(
+      'skills',
+      'You have not added any work yet. Choose Junior or Aspiring so your title does not claim too much.'
+    )
   if (cv.skills.length === 0) fix('skills', 'Add at least one skill.')
   else if (cv.skills.length < 4)
     tip('skills', 'Try to list 4 to 8 skills that you can really use.')
@@ -120,16 +132,11 @@ export function checkCv(cv: Cv): Note[] {
         'This reads like a duty. Say what you made instead.',
         p.id
       )
+    badLink('projects', p.link, p.id)
     if (!p.link.trim())
       tip(
         'projects',
         'No link yet. Employers trust a project more when they can open it.',
-        p.id
-      )
-    else if (!webLink(p.link))
-      fix(
-        'projects',
-        'This link does not look right. Copy it again from your browser.',
         p.id
       )
     if (!p.audience.trim())
@@ -217,13 +224,7 @@ export function checkCv(cv: Cv): Note[] {
   }
 
   const links = cv.links.filter((l) => l.url.trim())
-  for (const l of links)
-    if (!webLink(l.url))
-      fix(
-        'links',
-        'This link does not look right. Copy it again from your browser.',
-        l.id
-      )
+  for (const l of links) badLink('links', l.url, l.id)
   if (links.length === 0 && !projects.some((p) => webLink(p.link)))
     tip('links', 'No proof link yet. One link to your work helps a lot.')
 
@@ -237,6 +238,20 @@ export function checkCv(cv: Cv): Note[] {
       )
     if (CLAIMS.test(s) || /\b\d+\+?\s*years?\b/i.test(s))
       tip('summary', 'You used a number. Keep it only if you can prove it.')
+    const role = guideFor(cv.track)?.role ?? ''
+    const title = titleFor(cv)
+    if (
+      role &&
+      title !== role &&
+      s.toLowerCase().includes(role.toLowerCase())
+    ) {
+      const before = s.slice(0, s.toLowerCase().indexOf(role.toLowerCase()))
+      if (!/\b(junior|aspiring)\s*$/i.test(before))
+        tip(
+          'summary',
+          `Your title is ${title}, but your summary says ${role}. Make them match.`
+        )
+    }
     wording(s).forEach((t) => tip('summary', t))
     private_('summary', s)
   }

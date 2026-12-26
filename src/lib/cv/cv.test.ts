@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { checkCv } from './checks'
 import { type Op, layoutCv, monthsWorked } from './layout'
-import { clean, fileName, lines, printable, webLink } from './text'
-import { GUIDES, summaryIdeas } from './tracks'
+import {
+  clean,
+  fileName,
+  lines,
+  linkProblem,
+  printable,
+  tidyLink,
+  webLink,
+} from './text'
+import { GUIDES, retitle, summaryIdeas, titleFor } from './tracks'
 import { type Cv, blankJob, blankProject, readCv } from './types'
 
 const measure = (s: string, _w: unknown, size: number) => s.length * size * 0.52
@@ -21,7 +29,7 @@ const cv = (o: Partial<Cv> = {}): Cv => ({
       link: 'behance.net/ada/food',
     },
   ],
-  summary: 'Product Designer in Lagos. Designs simple screens.',
+  summary: 'Junior Product Designer in Lagos. Designs simple screens.',
   ...o,
 })
 const text = (p: Op[][]) =>
@@ -110,6 +118,7 @@ describe('Summary ideas', () => {
     for (const track of Object.keys(GUIDES) as Cv['track'][]) {
       const ideas = summaryIdeas(cv({ track }))
       expect(ideas).toHaveLength(2)
+      expect(ideas[0]).toMatch(/^Junior /)
       for (const i of ideas) {
         expect(i).not.toMatch(/undefined|[–—]|\s{2}/)
         expect(
@@ -120,7 +129,7 @@ describe('Summary ideas', () => {
     expect(
       summaryIdeas(cv({ projects: [], skills: [], location: '' }))
     ).toEqual([
-      'Product Designer. Designs app and website screens that are easy to use.',
+      'Junior Product Designer. Designs app and website screens that are easy to use.',
     ])
   })
   it('gives examples that pass our own checks', () => {
@@ -151,6 +160,76 @@ describe('Summary ideas', () => {
         /[–—]| - /
       )
     }
+  })
+})
+
+describe('Links', () => {
+  it('accepts bare domains and adds https', () => {
+    for (const ok of [
+      'behance.net/name',
+      'www.behance.net/name',
+      'https://github.com/ada',
+      'youtu.be/abc',
+      'ada.framer.website',
+    ]) {
+      expect(linkProblem(ok)).toBeNull()
+      expect(tidyLink(ok)).toMatch(/^https:\/\//)
+    }
+  })
+  it('catches bad and example links in both places, and stops the download', () => {
+    for (const bad of [
+      'behance',
+      'my work',
+      'ada@gmail.com',
+      'javascript:alert(1)',
+      'behance.net/yourname/food-app',
+      'linkedin.com/in/yourname',
+    ]) {
+      expect(linkProblem(bad)).toBeTruthy()
+      const project = { ...cv().projects[0], link: bad }
+      expect(
+        checkCv(cv({ projects: [project] })).some(
+          (n) => n.level === 'fix' && n.step === 'projects'
+        )
+      ).toBe(true)
+      expect(
+        checkCv(cv({ links: [{ id: '1', kind: 'Portfolio', url: bad }] })).some(
+          (n) => n.level === 'fix' && n.step === 'links'
+        )
+      ).toBe(true)
+    }
+  })
+  it('treats every example we show as an example', () => {
+    for (const g of Object.values(GUIDES))
+      expect(linkProblem(g.project.link)).toBeTruthy()
+  })
+})
+
+describe('Title', () => {
+  it('prints Aspiring or Junior in the header and the summary', () => {
+    const c = cv({ level: 'aspiring' })
+    expect(titleFor(c)).toBe('Aspiring Product Designer')
+    expect(text(layoutCv(c, measure))).toContain('Aspiring Product Designer')
+    expect(summaryIdeas(c).join()).toContain(
+      'Looking for a junior Product Designer role'
+    )
+    expect(readCv({ name: 'Old draft' }).level).toBe('junior')
+  })
+  it('changes an unedited summary with the title, and leaves their own words alone', () => {
+    const c = cv()
+    const picked = { ...c, summary: summaryIdeas(c)[0] }
+    expect(retitle(picked, { level: 'aspiring' })).toMatchObject({
+      summary: expect.stringMatching(/^Aspiring/),
+    })
+    expect(
+      retitle({ ...c, summary: 'My own words' }, { level: 'aspiring' })
+    ).toEqual({ level: 'aspiring' })
+  })
+  it('warns when the title or summary claims too much', () => {
+    expect(says(cv({ level: 'none' }), 'skills')).toMatch(/Junior or Aspiring/)
+    expect(
+      says(cv({ summary: 'Product Designer in Lagos.' }), 'summary')
+    ).toMatch(/Make them match/)
   })
 })
 

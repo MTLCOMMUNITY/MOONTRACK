@@ -1,5 +1,5 @@
 import { clean, lines, monthName, printable, shortLink, webLink } from './text'
-import { guideFor } from './tracks'
+import { titleFor } from './tracks'
 import { type Cv, type Job, isEmptyRow } from './types'
 
 /** The preview and the PDF both draw this same list, so what they see is what they download. */
@@ -159,7 +159,7 @@ function blocksFor(cv: Cv, k: number, measure: Measure): Block[] {
     size: 23 * k,
     lead: 29 * k,
   })
-  const role = guideFor(cv.track)?.role
+  const role = titleFor(cv)
   top.gap(2)
   if (role)
     top.text(role, { size: 12 * k, color: GREY, w: 'semibold', lead: 18 * k })

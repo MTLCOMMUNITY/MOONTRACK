@@ -1,6 +1,7 @@
-import { type ReactNode, useId } from 'react'
+import { type ReactNode, useId, useState } from 'react'
 import { IconAlertCircle, IconPlus, IconTrash } from '@tabler/icons-react'
 import { type Note } from '@/lib/cv/checks'
+import { linkProblem, tidyLink } from '@/lib/cv/text'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,6 +18,8 @@ export function Field({
   onChange,
   optional,
   rows,
+  error,
+  onLeave,
   ...input
 }: {
   label: string
@@ -25,6 +28,9 @@ export function Field({
   onChange: (v: string) => void
   optional?: boolean
   rows?: number
+  /** Shown in red right under the box. */
+  error?: string | null
+  onLeave?: () => void
 } & Pick<
   React.ComponentProps<'input'>,
   'type' | 'inputMode' | 'autoComplete' | 'maxLength' | 'autoCapitalize'
@@ -33,7 +39,12 @@ export function Field({
   const shared = {
     id,
     value,
-    'aria-describedby': example ? `${id}-eg` : undefined,
+    'aria-describedby':
+      [error && `${id}-error`, example && `${id}-eg`]
+        .filter(Boolean)
+        .join(' ') || undefined,
+    'aria-invalid': error ? true : undefined,
+    onBlur: onLeave,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       onChange(e.target.value),
   }
@@ -55,6 +66,16 @@ export function Field({
       ) : (
         <Input {...shared} {...input} className={cn(box, 'h-12 px-4')} />
       )}
+      {error && (
+        <p
+          id={`${id}-error`}
+          role='alert'
+          className='flex gap-1.5 text-sm leading-relaxed text-[#9b1c1c]'
+        >
+          <IconAlertCircle size={18} className='mt-0.5 shrink-0' />
+          {error}
+        </p>
+      )}
       {example && (
         <p
           id={`${id}-eg`}
@@ -64,6 +85,40 @@ export function Field({
         </p>
       )}
     </div>
+  )
+}
+
+/** A web link. Fills in https:// by itself, and says clearly when a link is wrong. */
+export function LinkField({
+  value,
+  onChange,
+  ...rest
+}: {
+  label: string
+  example: string
+  value: string
+  onChange: (v: string) => void
+}) {
+  // Wait until they finish typing before calling it wrong.
+  const [left, setLeft] = useState(value !== '')
+  return (
+    <Field
+      {...rest}
+      // Plain text on purpose: the browser's own link box rejects "behance.net/ada" silently.
+      type='text'
+      inputMode='url'
+      autoComplete='off'
+      autoCapitalize='none'
+      maxLength={300}
+      value={value}
+      error={left ? linkProblem(value) : null}
+      onChange={onChange}
+      onLeave={() => {
+        setLeft(true)
+        const tidy = tidyLink(value)
+        if (tidy !== value) onChange(tidy)
+      }}
+    />
   )
 }
 
@@ -208,7 +263,7 @@ export function Rows<T extends { id: string }>({
               items.map((x) => (x.id === item.id ? { ...x, ...patch } : x))
             )
           )}
-          <Notes notes={notes.filter((n) => n.row === item.id)} />
+          <Notes notes={notes.filter((n) => n.row === item.id && !n.inline)} />
         </section>
       ))}
       {items.length < max && (
