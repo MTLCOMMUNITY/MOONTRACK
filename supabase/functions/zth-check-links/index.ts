@@ -84,9 +84,13 @@ Deno.serve(async (req) => {
     (e) => checkLink(e.apply_url)
   )
   // 2. Once a week for each job: is it still open, for the same people?
-  const { data: jobs, error: jobsError } = await db.rpc('zth_jobs_due', {
-    p_limit: dry ? 100 : 60,
-  })
+  const { data: jobs, error: jobsError } = dry
+    ? await db
+        .from('zth_entries')
+        .select('id, name, eligibility, apply_url')
+        .eq('kind', 'job')
+        .eq('status', 'published')
+    : await db.rpc('zth_jobs_due', { p_limit: 60 })
   if (jobsError) return json({ error: jobsError.message }, 500)
   const pages = await each(jobs as (Job & { id: string })[], 100_000, (e) =>
     checkJob(e)
