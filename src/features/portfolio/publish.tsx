@@ -109,7 +109,7 @@ function LinkBox({ slug, at }: { slug: string; at: string }) {
         onClick={copy}
       >
         {copied ? <IconCheck /> : <IconCopy />}
-        <span role='status'>{copied ? 'Link copied' : 'Copy link'}</span>
+        <span aria-live='polite'>{copied ? 'Link copied' : 'Copy link'}</span>
       </Button>
       <div className='grid grid-cols-2 gap-2'>
         <Button asChild variant='outline' size='lg' className='bg-white'>
