@@ -181,14 +181,16 @@ export function Preview({
             read. Remove an older job or shorten a project.
           </p>
         )}
-        {pages && !tooLong && (
+        {pages && !tooLong && !blocked && (
           <p className='text-center text-xs text-muted-foreground'>
             {pages.length === 1
               ? 'One page. Good. It downloads exactly as you see it.'
               : 'Two pages. It downloads exactly as you see it.'}
           </p>
         )}
-        <Review notes={notes} onEdit={onEdit} />
+        {(pages || notes.length > 0) && (
+          <Review notes={notes} onEdit={onEdit} />
+        )}
       </div>
       <div className='flex min-w-0 flex-col gap-4 lg:order-1'>
         {pages && (
