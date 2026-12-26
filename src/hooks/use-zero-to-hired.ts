@@ -106,7 +106,7 @@ export function noticeText(n: Notice, test = false) {
     case 'ready':
       return {
         title: 'Zero to Hired is unlocked',
-        text: `${test ? 'Opened early for you to test.' : '3 people paid through your link.'} Next, start your 60 days whenever you are ready.`,
+        text: `${test ? 'The MTL team opened it for you.' : '3 people paid through your link.'} Next, start your 60 days whenever you are ready.`,
       }
     case 'started':
       return {
