@@ -220,10 +220,7 @@ function Opened({ status, userId }: { status: ZthStatus; userId: string }) {
         )
       ) : (
         <>
-          <section
-            aria-label='Filters'
-            className='flex flex-col gap-3 rounded-3xl border bg-white p-4'
-          >
+          <section aria-label='Filters' className='flex flex-col gap-3'>
             <div className='flex flex-col gap-1.5'>
               <label
                 htmlFor='zth-track'
