@@ -150,16 +150,37 @@ export const addPaid = () =>
     true
   )
 
+// Pictures stay in this browser tab only.
+const pictures = new Map<string, string>()
+;(window as any).__pictures = pictures
+const storage = {
+  from: () => ({
+    async upload(path: string, blob: Blob) {
+      const url = await new Promise<string>((yes) => {
+        const r = new FileReader()
+        r.onload = () => yes(String(r.result))
+        r.readAsDataURL(blob)
+      })
+      pictures.set(path, url)
+      return { data: { path }, error: null }
+    },
+    getPublicUrl: (path: string) => ({ data: { publicUrl: pictures.get(path) ?? '' } }),
+    list: async (folder: string) => ({ data: [...pictures.keys()].filter((p) => p.startsWith(folder)).map((p) => ({ name: p.split('/')[1] })), error: null }),
+    remove: async (paths: string[]) => ({ data: paths.map((p) => pictures.delete(p)), error: null }),
+  }),
+}
+
 const user = { id: uid, email: scenario === 'admin' ? 'admin@test.example' : 'ada@test.example', user_metadata: {} }
 const session = { user, access_token: 'demo' }
 const channel: any = { on: () => channel, subscribe: () => channel, unsubscribe: () => {} }
 
 export const supabase: any = {
+  storage,
   from: (t: string) => new Query(t),
   async rpc(name: string, args: Record<string, unknown> = {}) {
     const keys = Object.keys(args)
     const call = `${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join()})`
-    const vals = keys.map((k) => (k === 'p_rows' || k === 'p_data' ? JSON.stringify(args[k]) : args[k]))
+    const vals = keys.map((k) => (['p_rows', 'p_data', 'p_draft', 'p_page'].includes(k) ? JSON.stringify(args[k]) : args[k]))
     if (name === 'zth_cv_save' && (window as any).__failCv) return { data: null, error: { message: 'offline' } }
     if (name === 'zth_admin_members') return run(`select * from ${call}`)
     const r = await run(`select ${call} as v`, vals)

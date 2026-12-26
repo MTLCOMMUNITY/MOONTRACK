@@ -728,3 +728,133 @@ $$;
 revoke all on function public.zth_cv_owner(), public.zth_cv_get(), public.zth_cv_save(jsonb), public.zth_cv_delete() from public, anon, authenticated;
 grant execute on function public.zth_cv_owner(), public.zth_cv_get(), public.zth_cv_save(jsonb), public.zth_cv_delete() to service_role;
 grant execute on function public.zth_cv_get(), public.zth_cv_save(jsonb), public.zth_cv_delete() to authenticated;
+-- Zero to Hired stage three: a portfolio page people can share.
+-- The draft is private. Only what they publish can be read by the public, through one function.
+create table public.zth_portfolios (
+  influencer_id uuid primary key references public.influencers (id) on delete cascade,
+  slug text unique check (slug ~ '^[a-z0-9]{3,40}$'),
+  -- The folder for their pictures. Random, so the public page never reveals an account id.
+  folder uuid not null unique default gen_random_uuid(),
+  draft jsonb check (draft is null or (jsonb_typeof(draft) = 'object' and pg_column_size(draft) <= 60000)),
+  published jsonb check (published is null or (jsonb_typeof(published) = 'object' and pg_column_size(published) <= 60000)),
+  published_at timestamptz,
+  -- Set by the owner of MoonTrack if a page breaks the rules. It then cannot be seen or published again.
+  taken_down boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.zth_portfolios enable row level security;
+revoke all on public.zth_portfolios from public, anon, authenticated;
+grant all on public.zth_portfolios to service_role;
+insert into public.zth_switches values ('portfolio', 'testers') on conflict do nothing;
+
+create function public.zth_pf_owner() returns uuid
+language plpgsql stable security definer set search_path to 'public' as $$
+declare v_id uuid := public.zth_me();
+begin
+  if coalesce(public.zth_status_of(v_id) ->> 'state', '') not in ('active', 'ended') then return null; end if;
+  if (select value from public.zth_switches where name = 'portfolio') = 'everyone'
+    or exists (select 1 from public.influencers i join public.zth_testers t on t.email = lower(trim(i.email)) where i.id = v_id)
+  then return v_id; end if;
+  return null;
+end $$;
+
+-- For the link on the Zero to Hired page. Null when this person cannot use it.
+create function public.zth_pf_line() returns jsonb
+language sql stable security definer set search_path to 'public' as $$
+  select case when o.id is null then null else jsonb_build_object(
+    'started', p.draft is not null, 'slug', p.slug, 'live', p.published is not null and not p.taken_down) end
+  from (select public.zth_pf_owner() as id) o left join public.zth_portfolios p on p.influencer_id = o.id
+$$;
+
+-- Everything the editor needs, with their CV so nothing has to be typed twice.
+create function public.zth_pf_open() returns jsonb
+language plpgsql security definer set search_path to 'public' as $$
+declare v_id uuid := public.zth_pf_owner();
+begin
+  if v_id is null then return null; end if;
+  insert into public.zth_portfolios (influencer_id) values (v_id) on conflict do nothing;
+  return (select jsonb_build_object('draft', p.draft, 'published', p.published, 'published_at', p.published_at,
+      'slug', p.slug, 'folder', p.folder, 'taken_down', p.taken_down, 'name', i.full_name, 'email', i.email,
+      'cv', (select c.data from public.zth_cvs c where c.influencer_id = v_id))
+    from public.zth_portfolios p join public.influencers i on i.id = p.influencer_id where p.influencer_id = v_id);
+end $$;
+
+create function public.zth_pf_save(p_data jsonb) returns timestamptz
+language plpgsql security definer set search_path to 'public' as $$
+declare v_id uuid := public.zth_pf_owner();
+begin
+  if v_id is null then raise exception 'The portfolio builder is not open on this account'; end if;
+  insert into public.zth_portfolios (influencer_id, draft) values (v_id, p_data)
+    on conflict (influencer_id) do update set draft = excluded.draft, updated_at = now();
+  return now();
+end $$;
+
+-- Puts the page online. The link is made once and never changes after that.
+-- Email and WhatsApp are taken from the draft, and only when "show" is on, so a page can never carry them by mistake.
+create function public.zth_pf_publish(p_draft jsonb, p_page jsonb, p_slug text) returns jsonb
+language plpgsql security definer set search_path to 'public' as $$
+declare v_id uuid := public.zth_pf_owner(); v_row public.zth_portfolios; v_page jsonb; v_slug text; v_try int := 0;
+begin
+  if v_id is null then raise exception 'The portfolio builder is not open on this account'; end if;
+  perform public.zth_pf_save(p_draft);
+  select * into v_row from public.zth_portfolios where influencer_id = v_id for update;
+  if v_row.taken_down then raise exception 'This page was taken down. Please contact the MTL team.'; end if;
+  if jsonb_typeof(p_page) is distinct from 'object' or coalesce(trim(p_page ->> 'name'), '') = ''
+    or coalesce(jsonb_typeof(p_page -> 'projects'), '') <> 'array' or jsonb_array_length(p_page -> 'projects') = 0 then
+    raise exception 'Add your name and at least one project first';
+  end if;
+  v_page := p_page - 'email' - 'whatsapp';
+  if p_draft -> 'showEmail' = 'true'::jsonb and coalesce(trim(p_draft ->> 'email'), '') <> '' then
+    v_page := v_page || jsonb_build_object('email', trim(p_draft ->> 'email'));
+  end if;
+  if p_draft -> 'showWhatsapp' = 'true'::jsonb and coalesce(p_page ->> 'whatsapp', '') ~ '^[0-9]{10,15}$' then
+    v_page := v_page || jsonb_build_object('whatsapp', p_page ->> 'whatsapp');
+  end if;
+  v_slug := v_row.slug;
+  if v_slug is null then
+    v_slug := left(regexp_replace(lower(coalesce(p_slug, '')), '[^a-z0-9]', '', 'g'), 30);
+    if length(v_slug) < 3 then v_slug := 'portfolio' || floor(1000 + random() * 9000)::int; end if;
+    while exists (select 1 from public.zth_portfolios where slug = v_slug) loop
+      v_try := v_try + 1;
+      if v_try > 40 then raise exception 'Could not make a link. Please try again.'; end if;
+      v_slug := left(regexp_replace(v_slug, '[0-9]+$', ''), 30) || floor(10 + random() * (90 * v_try))::int;
+    end loop;
+  end if;
+  update public.zth_portfolios set slug = v_slug, published = v_page, published_at = now(), updated_at = now()
+    where influencer_id = v_id;
+  return jsonb_build_object('slug', v_slug, 'published', v_page, 'published_at', now());
+end $$;
+
+-- Takes the page offline. The draft and the link stay theirs.
+create function public.zth_pf_unpublish() returns void
+language sql security definer set search_path to 'public' as $$
+  update public.zth_portfolios set published = null, published_at = null, updated_at = now()
+  where influencer_id = public.zth_me()
+$$;
+
+-- The only thing a visitor can call: one published page, by its link.
+create function public.zth_pf_public(p_slug text) returns jsonb
+language sql stable security definer set search_path to 'public' as $$
+  select p.published from public.zth_portfolios p join public.influencers i on i.id = p.influencer_id
+  where p.slug = lower(p_slug) and p.published is not null and not p.taken_down and i.is_active is not false
+$$;
+
+-- True when a picture belongs in this person's own folder.
+create function public.zth_pf_my_folder(p_path text) returns boolean
+language sql stable security definer set search_path to 'public' as $$
+  select exists (select 1 from public.zth_portfolios where influencer_id = public.zth_pf_owner() and folder::text = split_part(p_path, '/', 1))
+    and p_path ~ '^[0-9a-f-]{36}/[a-z0-9]{6,40}\.jpg$'
+$$;
+
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as sig, p.proname from pg_proc p
+      where p.pronamespace = 'public'::regnamespace and p.proname like 'zth\_pf\_%' loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.sig);
+    execute format('grant execute on function %s to service_role', f.sig);
+    if f.proname <> 'zth_pf_owner' then execute format('grant execute on function %s to authenticated', f.sig); end if;
+  end loop;
+  grant execute on function public.zth_pf_public(text) to anon;
+end $$;

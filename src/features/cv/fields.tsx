@@ -1,5 +1,11 @@
 import { type ReactNode, useId, useState } from 'react'
-import { IconAlertCircle, IconPlus, IconTrash } from '@tabler/icons-react'
+import {
+  IconAlertCircle,
+  IconArrowUp,
+  IconLoader2,
+  IconPlus,
+  IconTrash,
+} from '@tabler/icons-react'
 import { type Note } from '@/lib/cv/checks'
 import { linkProblem, tidyLink } from '@/lib/cv/text'
 import { cn } from '@/lib/utils'
@@ -190,8 +196,21 @@ export function MonthPick({
   )
 }
 
+/** Says what is happening while something loads, instead of an empty box. */
+export function Preparing({ text }: { text: string }) {
+  return (
+    <div
+      role='status'
+      className='flex h-80 w-full flex-col items-center justify-center gap-3 rounded-3xl bg-muted/60 text-center'
+    >
+      <IconLoader2 size={28} className='animate-spin text-gold' />
+      <p className='text-base font-bold'>{text}</p>
+    </div>
+  )
+}
+
 /** Advice about what they typed. Red stops the download, gold does not. */
-export function Notes({ notes }: { notes: Note[] }) {
+export function Notes({ notes }: { notes: Pick<Note, 'level' | 'text'>[] }) {
   if (!notes.length) return null
   return (
     <ul className='flex flex-col gap-2' aria-live='polite'>
@@ -223,6 +242,7 @@ export function Rows<T extends { id: string }>({
   addLabel,
   title,
   notes,
+  canMove,
   children,
 }: {
   items: T[]
@@ -232,7 +252,9 @@ export function Rows<T extends { id: string }>({
   noun: string
   addLabel: string
   title: (item: T) => string
-  notes: Note[]
+  notes: Pick<Note, 'level' | 'text' | 'row' | 'inline'>[]
+  /** Shows a button that moves a row up, for lists where the order matters. */
+  canMove?: boolean
   children: (item: T, set: (patch: Partial<T>) => void) => ReactNode
 }) {
   return (
@@ -247,16 +269,37 @@ export function Rows<T extends { id: string }>({
             <h3 className='min-w-0 truncate text-base font-bold'>
               {title(item).trim() || `${noun} ${i + 1}`}
             </h3>
-            <Button
-              type='button'
-              variant='ghost'
-              size='icon'
-              className='-mr-2 size-11 shrink-0 text-muted-foreground'
-              aria-label={`Remove ${title(item).trim() || `${noun} ${i + 1}`}`}
-              onClick={() => onChange(items.filter((x) => x.id !== item.id))}
-            >
-              <IconTrash />
-            </Button>
+            <div className='-mr-2 flex shrink-0'>
+              {canMove && i > 0 && (
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='icon'
+                  className='size-11 text-muted-foreground'
+                  aria-label={`Move ${title(item).trim() || `${noun} ${i + 1}`} up`}
+                  onClick={() =>
+                    onChange([
+                      ...items.slice(0, i - 1),
+                      item,
+                      ...items.slice(i - 1, i),
+                      ...items.slice(i + 1),
+                    ])
+                  }
+                >
+                  <IconArrowUp />
+                </Button>
+              )}
+              <Button
+                type='button'
+                variant='ghost'
+                size='icon'
+                className='size-11 text-muted-foreground'
+                aria-label={`Remove ${title(item).trim() || `${noun} ${i + 1}`}`}
+                onClick={() => onChange(items.filter((x) => x.id !== item.id))}
+              >
+                <IconTrash />
+              </Button>
+            </div>
           </div>
           {children(item, (patch) =>
             onChange(
