@@ -46,11 +46,24 @@ export function needsIn(need: string): Need[] {
   return [...ours, ...findNeeds(rest)]
 }
 
+const SMALL = new Set(
+  'make that with their your someone them they this from into have want need'.split(
+    ' '
+  )
+)
+
 /** Their project really shows what the opening line says. Only then may a pitch say "I did this". */
 export function isProven(p: Pitch): boolean {
   const said = needsIn(p.need)
   const mine = proofText(p.proof, p.did)
-  return said.length > 0 && said.every((x) => proves(x, mine))
+  if (said.length) return said.every((x) => proves(x, mine))
+  // Their own words: most of them must also be in the project.
+  const want = [...words(p.need)].filter((w) => !SMALL.has(w))
+  const have = words(mine)
+  return (
+    want.length > 1 &&
+    want.filter((w) => have.has(w)).length / want.length >= 0.6
+  )
 }
 
 const words = (s: string) =>
@@ -147,6 +160,50 @@ export const tidyNeed = (raw: string) =>
       .replace(/^(can|to|will)\s+/i, '')
   ).replace(/[\s.,;:!]+$/, '')
 
+/** "She posts" becomes "you post", because the pitch speaks to the person. */
+function toYou(s: string): string {
+  const verb = (v: string) =>
+    ({ is: 'are', was: 'were', has: 'have', does: 'do' })[
+      v.toLowerCase() as 'is'
+    ] ??
+    v
+      .replace(/ies$/, 'y')
+      .replace(/(ss|sh|ch|x|z)es$/, '$1')
+      .replace(/([^s])s$/, '$1')
+  return s
+    .replace(/\b(?:she|he)\s+(\w+)/gi, (_, v: string) => `you ${verb(v)}`)
+    .replace(
+      /(\byou \w+\b.*?\band )(misses|needs|gets|loses|has|is|does|posts|replies|answers|uses|forgets|sells|makes)\b/i,
+      (_, before: string, v: string) => before + verb(v)
+    )
+    .replace(/\bthey\b/gi, 'you')
+    .replace(/\btheir\b/gi, 'your')
+    .replace(/\b(her|his)\b(?=\s+\p{L})/giu, 'your')
+    .replace(/\b(her|him|them)\b/gi, 'you')
+}
+
+/** Common first words that lose their capital in the middle of a sentence. A name like Instagram keeps it. */
+const STARTS =
+  /^(your?|the|an?|there|customers?|people|some|many|most|it|this|no|long|short|new|old|all|every|each|when|how|orders?|prices?|videos?|photos?|pictures?)\b/i
+
+/** Finishes "I noticed", said to the person. */
+export function tidyNotice(raw: string, client: boolean): string {
+  const s = clean(raw)
+    .replace(/^i\s+(noticed|saw|see)\s+(that\s+)?/i, '')
+    .replace(/[\s.,;:!]+$/, '')
+  const t = client ? toYou(s) : s
+  return STARTS.test(t) ? t.slice(0, 1).toLowerCase() + t.slice(1) : t
+}
+
+/** For a client, what they typed about them is usually the thing they noticed. A need alone is not. */
+export function suggestNotice(asks: string): string {
+  const one = (firstSentences(asks)[0] ?? '').split(
+    /,\s*(?:and\s+|so\s+)?(?:(?:she|he|they)\s+)?(?:needs?|wants?)\b/i
+  )[0]
+  const t = tidyNotice(one ?? '', true)
+  return !t || t.length > 140 || /^(you\s+)?(needs?|wants?)\b/i.test(t) ? '' : t
+}
+
 const tidyRole = (raw: string) =>
   clean(raw.replace(/\s*\([^)]*\)/g, '')).replace(
     /\s+(role|position|job|vacancy)$/i,
@@ -190,6 +247,7 @@ export function writePitch(p: Pitch, me: Me): Texts {
   // Notice
   const who = clean(p.referrer)
   const post = `${a(role)} ${role}`
+  const notice = tidyNotice(p.notice, !job)
   const saw = job
     ? {
         job_place: `I saw your ${role} role.`,
@@ -205,6 +263,12 @@ export function writePitch(p: Pitch, me: Me): Texts {
         email: `I was reading about your work.`,
         referral: `${who || 'Someone I know'} told me about you.`,
       }[p.found]
+  // What they noticed is worth more than repeating the need, so it takes its place.
+  const opening = notice
+    ? job || p.found === 'job_place' || p.found === 'referral'
+      ? `${saw} I noticed ${notice}.`
+      : `${saw.replace(/\.$/, '')} and noticed ${notice}.`
+    : ''
   const needLine = !need
     ? ''
     : job
@@ -230,24 +294,41 @@ export function writePitch(p: Pitch, me: Me): Texts {
         .slice(0, 2)
     : facts.slice(0, 1)
   const main = chosen.map(say).join(' ')
-  const did = p.did.trim() ? say(p.did) : ''
+  // The result they typed, or the "What changed?" answer from the same project. Both are their own words.
+  const outcome = p.did.trim() || p.proof.changed.trim()
+  const did = outcome ? say(outcome) : ''
   const result = did && !alike(main, did) ? did : ''
-  const bridge = !title
-    ? ''
-    : proven
-      ? {
-          simple: `I did something close to this in my ${kind}, ${title}.`,
-          confident: `I have done this kind of work in my ${kind}, ${title}.`,
-          friendly: `It is close to what I did in my ${kind}, ${title}.`,
+  /** Says "In a practice project" once, in front of what they did. */
+  const placed = (sentence: string, name: string) =>
+    (isPractice(p.proof)
+      ? `In a practice project${name}, `
+      : name
+        ? `In my project${name}, `
+        : '') + sentence
+  const doing = iSay(chosen[0] ?? '')?.startsWith('I ')
+  const bridge =
+    !title || !proven
+      ? ''
+      : {
+          simple: 'I have done something close to this.',
+          confident: 'I have done this kind of work.',
+          friendly: 'I have made something close to this.',
         }[p.tone]
-      : `The closest work I have is my ${kind}, ${title}.`
   const skills = me.skills.slice(0, 3)
   const list = (x: string[]) =>
     x.length < 2
       ? x.join('')
       : `${x.slice(0, -1).join(', ')} and ${x.slice(-1).join()}`
   const proof = title
-    ? [bridge, main, result].filter(Boolean).join(' ')
+    ? [
+        bridge,
+        doing
+          ? placed(main, `, ${title}`)
+          : `My ${kind}, ${title}, is one example. ${main}`,
+        result,
+      ]
+        .filter(Boolean)
+        .join(' ')
     : [skills.length ? `I work with ${list(skills)}.` : '', result]
         .filter(Boolean)
         .join(' ')
@@ -272,7 +353,7 @@ export function writePitch(p: Pitch, me: Me): Texts {
 
   const application = paras(
     hello,
-    [saw, needLine].filter(Boolean).join(' '),
+    opening || [saw, needLine].filter(Boolean).join(' '),
     proof,
     links.join('\n'),
     ask,
@@ -281,22 +362,39 @@ export function writePitch(p: Pitch, me: Me): Texts {
 
   // DM: four lines at most.
   const dmNeed = need ? ` who can ${need}` : ''
-  const dmFirst = job
-    ? {
-        job_place: `I saw you need ${post}${dmNeed}.`,
-        linkedin: `I saw your LinkedIn post for ${post}${dmNeed}.`,
-        dm: `I saw you need ${post}${dmNeed}.`,
-        email: `I saw you need ${post}${dmNeed}.`,
-        referral: `${who || 'Someone I know'} told me you need ${post}${dmNeed}.`,
-      }[p.found]
-    : p.found === 'referral'
-      ? `${who || 'Someone I know'} told me about you. I noticed you need someone${dmNeed}.`
-      : need
-        ? `I noticed you need someone${dmNeed}.`
-        : saw
+  const dmFirst = notice
+    ? job
+      ? `${saw} I noticed ${notice}.`
+      : p.found === 'referral'
+        ? `${saw} I noticed ${notice}.`
+        : `I noticed ${notice}.`
+    : job
+      ? {
+          job_place: `I saw you need ${post}${dmNeed}.`,
+          linkedin: `I saw your LinkedIn post for ${post}${dmNeed}.`,
+          dm: `I saw you need ${post}${dmNeed}.`,
+          email: `I saw you need ${post}${dmNeed}.`,
+          referral: `${who || 'Someone I know'} told me you need ${post}${dmNeed}.`,
+        }[p.found]
+      : p.found === 'referral'
+        ? `${who || 'Someone I know'} told me about you. I noticed you need someone${dmNeed}.`
+        : need
+          ? `I noticed you need someone${dmNeed}.`
+          : saw
+  const dmMain = chosen[0] ? say(chosen[0]) : ''
+  const dmResult = did && !alike(dmMain, did) ? did : ''
+  const dmFact = short(dmMain, dmResult ? 110 : 130)
   const dmProof = title
-    ? short(chosen[0] ? say(chosen[0]) : '', 130) ||
-      `My closest work is my ${kind}, ${title}.`
+    ? [
+        !dmFact
+          ? `My closest work is my ${kind}, ${title}.`
+          : doing
+            ? placed(dmFact, '')
+            : `My ${kind}, ${title}, is one example. ${dmFact}`,
+        dmResult,
+      ]
+        .filter(Boolean)
+        .join(' ')
     : skills.length
       ? `I work with ${list(skills)}.`
       : ''
@@ -304,12 +402,10 @@ export function writePitch(p: Pitch, me: Me): Texts {
     `${hello} ${dmFirst}`,
     [
       first &&
-        (p.tone === 'confident' && able && need
+        (p.tone === 'confident' && able && need && (!job || !notice)
           ? `I am ${first}, and I can help.`
           : `I am ${first}.`),
-      isPractice(p.proof) && iSay(chosen[0] ?? '')
-        ? dmProof.replace(/^I /, 'For practice, I ')
-        : dmProof,
+      dmProof,
     ]
       .filter(Boolean)
       .join(' '),
@@ -337,8 +433,8 @@ export function writePitch(p: Pitch, me: Me): Texts {
   ].join('')
   const email = paras(
     hello,
-    [intro, saw].join(' '),
-    [needLine, proof].filter(Boolean).join(' ') +
+    [intro, opening || saw].join(' '),
+    [!opening && needLine, proof].filter(Boolean).join(' ') +
       (title && tools.length ? ` I used ${list(tools)}.` : ''),
     links.join('\n'),
     ask,
@@ -353,9 +449,11 @@ export function writePitch(p: Pitch, me: Me): Texts {
     hello,
     job
       ? `I wrote to you a few days ago about the ${role} role. I am still interested.`
-      : need
-        ? `I wrote to you a few days ago about finding someone who can ${need}.`
-        : `I wrote to you a few days ago about ${post}.`,
+      : notice
+        ? `I wrote to you a few days ago because I noticed ${notice}.`
+        : need
+          ? `I wrote to you a few days ago about finding someone who can ${need}.`
+          : `I wrote to you a few days ago about ${post}.`,
     seeWork
       ? title
         ? `In case you missed it, my ${kind}, ${title}, is here: ${goodLink(p.proof.link) || seeWork}`

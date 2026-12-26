@@ -19,6 +19,7 @@ import {
   matchNeeds,
   needsIn,
   suggestNeed,
+  suggestNotice,
   tidyNeed,
   writePitch,
 } from './write'
@@ -161,6 +162,54 @@ describe('the pitches', () => {
         expect(t.email).toContain('https://drive.google.com/cv')
       }
   })
+  it('open with what they noticed, prove it with a result, and say practice once', () => {
+    const asks = 'Their menu prices are hard to read on a phone.'
+    const p = pitch({
+      for: 'client',
+      company: 'Test Bakery',
+      found: 'dm',
+      asks,
+      notice: suggestNotice(asks),
+      need: 'make menu screens that are easy to read on a phone',
+      proof: {
+        ...NO_PROOF,
+        title: 'Bakery menu screens',
+        made: 'Designed simple phone screens for a bakery menu.',
+        changed: 'Prices are now easy to read.',
+        audience: 'Practice project',
+      },
+    })
+    const t = writePitch(p, me)
+    for (const m of [t.dm, t.email, t.application]) {
+      expect(m).toContain(
+        'noticed your menu prices are hard to read on a phone'
+      )
+      expect(m).not.toContain('someone who can')
+      expect(m).toContain('Prices are now easy to read.')
+      expect(m.match(/practice/gi)).toHaveLength(1)
+      expect(m).toMatch(
+        /In a practice project.*I designed simple phone screens/
+      )
+    }
+    expect(t.dm.split('\n')).toHaveLength(4)
+    expect(t.followup).toContain('because I noticed your menu prices')
+    for (const k of KINDS) expect(checkText(k, t, p, me)).toEqual([])
+  })
+  it('turn what they typed into words for that person, and never use a need as a notice', () => {
+    expect(suggestNotice('She posts long videos and misses comments')).toBe(
+      'you post long videos and miss comments'
+    )
+    expect(suggestNotice('People call him to book')).toBe(
+      'people call you to book'
+    )
+    expect(suggestNotice('Instagram page has no price list')).toBe(
+      'Instagram page has no price list'
+    )
+    expect(
+      suggestNotice('customers get confused, she needs simple screens')
+    ).toBe('customers get confused')
+    expect(suggestNotice('She needs a website')).toBe('')
+  })
   it('sound different in each tone', () => {
     for (const kind of ['application', 'dm', 'email'] as const)
       expect(
@@ -170,7 +219,9 @@ describe('the pitches', () => {
   })
   it('say practice when it was practice, and never claim what is not proven', () => {
     expect(writePitch(pitch(), me).application).toContain('practice project')
-    expect(writePitch(pitch(), me).dm).toContain('For practice, I designed')
+    expect(writePitch(pitch(), me).dm).toContain(
+      'In a practice project, I designed'
+    )
     const t = writePitch(pitch({ need: 'run paid ads', tone: 'confident' }), me)
     expect(t.application).toContain('The closest work I have')
     expect(t.application).not.toMatch(/I have done this|I can help/)

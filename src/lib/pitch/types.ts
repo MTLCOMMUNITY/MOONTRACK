@@ -64,6 +64,8 @@ export type Pitch = {
   referrer: string
   /** The job description or main requirements, as pasted. Never copied into a pitch. */
   asks: string
+  /** Finishes "I noticed": one real thing they saw. The best opening line there is. */
+  notice: string
   /** Finishes "They need someone who can". */
   need: string
   proof: Proof
@@ -168,6 +170,7 @@ export const blankPitch = (me: Me): Pitch => ({
   found: 'job_place',
   referrer: '',
   asks: '',
+  notice: '',
   need: '',
   proof: NO_PROOF,
   did: '',
@@ -195,6 +198,7 @@ export function readPitch(saved: unknown): Pitch {
     found: pick(s.found, FOUND, 'job_place'),
     referrer: text(s.referrer, 60),
     asks: text(s.asks, 6000),
+    notice: text(s.notice, 200),
     need: text(s.need, 160),
     proof: {
       from: text(p.from, 120),
