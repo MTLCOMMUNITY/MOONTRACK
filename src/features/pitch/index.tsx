@@ -12,7 +12,13 @@ import {
   meFrom,
   readPitch,
 } from '@/lib/pitch/types'
-import { asked, bestProject, suggestNeed, writePitch } from '@/lib/pitch/write'
+import {
+  asked,
+  bestProject,
+  suggestNeed,
+  suggestNotice,
+  writePitch,
+} from '@/lib/pitch/write'
 import { supabase } from '@/lib/supabase'
 import { type Entry, type TrackerItem, splitName } from '@/lib/zero-to-hired'
 import { useCurrentUser } from '@/hooks/use-current-user'
@@ -36,6 +42,10 @@ import { PitchForm } from './form'
 import { PitchResult } from './result'
 
 const route = getRouteApi('/_authenticated/zero-to-hired/pitch')
+
+/** Client pitches saved before "I noticed" existed get it from what they typed then. */
+const withNotice = (p: Pitch): Pitch =>
+  p.for === 'client' && !p.notice ? { ...p, notice: suggestNotice(p.asks) } : p
 
 /** A new pitch, already filled with the job it came from. */
 function startFrom(me: Me, entry?: Entry, item?: TrackerItem): Pitch {
@@ -67,11 +77,14 @@ function Editor({
 }) {
   const me = useMemo(() => meFrom(saved, window.location.origin), [saved])
   const [pitch, setPitch] = useState<Pitch>(() =>
-    saved.pitch ? readPitch(saved.pitch.data) : startFrom(me, entry, item)
+    saved.pitch
+      ? withNotice(readPitch(saved.pitch.data))
+      : startFrom(me, entry, item)
   )
   const [editing, setEditing] = useState(!pitch.texts)
   const [checked, setChecked] = useState(!!saved.pitch)
   const [ownNeed, setOwnNeed] = useState(!!saved.pitch)
+  const [ownNotice, setOwnNotice] = useState(!!pitch.notice)
   const [ownProof, setOwnProof] = useState(!!saved.pitch)
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState(false)
@@ -168,6 +181,8 @@ function Editor({
           set={set}
           ownNeed={ownNeed}
           setOwnNeed={setOwnNeed}
+          ownNotice={ownNotice}
+          setOwnNotice={setOwnNotice}
           ownProof={ownProof}
           setOwnProof={setOwnProof}
           notes={checked ? notes : []}

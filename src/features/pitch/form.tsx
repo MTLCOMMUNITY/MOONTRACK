@@ -12,7 +12,13 @@ import {
   TONES,
   firstSentences,
 } from '@/lib/pitch/types'
-import { asked, bestProject, matchNeeds, suggestNeed } from '@/lib/pitch/write'
+import {
+  asked,
+  bestProject,
+  matchNeeds,
+  suggestNeed,
+  suggestNotice,
+} from '@/lib/pitch/write'
 import { cn } from '@/lib/utils'
 import { Field, LinkField, Notes } from '@/features/cv/fields'
 
@@ -23,6 +29,9 @@ type Props = {
   /** They wrote their own "need" sentence, so we stop suggesting one. */
   ownNeed: boolean
   setOwnNeed: (v: boolean) => void
+  /** The same, for what they noticed. */
+  ownNotice: boolean
+  setOwnNotice: (v: boolean) => void
   ownProof: boolean
   setOwnProof: (v: boolean) => void
   notes: PitchNote[]
@@ -128,6 +137,8 @@ export function PitchForm({
   set,
   ownNeed,
   setOwnNeed,
+  ownNotice,
+  setOwnNotice,
   ownProof,
   setOwnProof,
   notes,
@@ -138,11 +149,18 @@ export function PitchForm({
     notes.filter((n) => where.includes(n.at))
 
   /** New requirements can change the best project and the opening line, until they choose their own. */
-  function read(patch: Pick<Partial<Pitch>, 'asks' | 'role'>) {
+  function read(patch: Pick<Partial<Pitch>, 'asks' | 'role' | 'for'>) {
     const next = { ...pitch, ...patch }
     if (!ownProof) next.proof = bestProject(asked(next), me) ?? pitch.proof
     if (!ownNeed) next.need = suggestNeed(next, me)
-    set({ ...patch, proof: next.proof, need: next.need })
+    if (!ownNotice)
+      next.notice = next.for === 'client' ? suggestNotice(next.asks) : ''
+    set({
+      ...patch,
+      proof: next.proof,
+      need: next.need,
+      notice: next.notice,
+    })
   }
   function choose(proof: Proof) {
     setOwnProof(true)
@@ -174,7 +192,7 @@ export function PitchForm({
             { id: 'client', label: 'A client' },
           ]}
           value={pitch.for}
-          onChange={(v) => set({ for: v })}
+          onChange={(v) => read({ for: v })}
         />
         <div className='grid gap-5 sm:grid-cols-2'>
           <Field
@@ -216,15 +234,23 @@ export function PitchForm({
 
       <Part
         n={2}
-        title='What do they want?'
-        text='We read this to match it with your work. We never copy it into your pitch.'
+        title={job ? 'What do they want?' : 'What did you notice?'}
+        text={
+          job
+            ? 'We read this to match it with your work. We never copy it into your pitch.'
+            : 'This opens your pitch, so say one true thing you saw. It shows you looked before you wrote.'
+        }
       >
         <Field
-          label='Paste the job post, or type what they need'
+          label={
+            job
+              ? 'Paste the job post, or type what they need'
+              : 'What did you see on their page?'
+          }
           example={
             job
               ? 'Paste all of it if you can. The more you paste, the better the match.'
-              : 'What did you see on their page? Example: long hair videos with no captions'
+              : 'One real thing, in your own words. Example: Their menu prices are hard to read on a phone'
           }
           rows={6}
           maxLength={6000}
@@ -232,6 +258,24 @@ export function PitchForm({
           onChange={(asks) => read({ asks })}
         />
         <Matches pitch={pitch} me={me} />
+        <Field
+          label='I noticed…'
+          optional={job}
+          example={
+            job
+              ? 'One thing in the post that stood out to you. Example: you want to see how a designer thinks'
+              : ownNotice || !pitch.notice
+                ? 'This opens your pitch. Speak to them, like: your menu prices are hard to read on a phone'
+                : 'This opens your pitch. We changed it to speak to them. Fix any word that sounds wrong.'
+          }
+          rows={2}
+          maxLength={200}
+          value={pitch.notice}
+          onChange={(notice) => {
+            setOwnNotice(notice.trim() !== '')
+            set({ notice })
+          }}
+        />
         <div className='flex flex-col gap-1'>
           <Field
             label='They need someone who can…'

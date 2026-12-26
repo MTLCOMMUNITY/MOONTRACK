@@ -47,7 +47,15 @@ export function checkPitch(p: Pitch, me: Me): PitchNote[] {
   const out: PitchNote[] = []
   const add = (level: PitchNote['level'], at: PitchNote['at'], text: string) =>
     out.push({ level, at, text })
-  const typed = [p.role, p.company, p.need, p.did, p.proof.title, p.proof.made]
+  const typed = [
+    p.role,
+    p.company,
+    p.notice,
+    p.need,
+    p.did,
+    p.proof.title,
+    p.proof.made,
+  ]
 
   if (!p.role.trim()) add('fix', 'job', 'Add the role.')
   if (!p.company.trim()) add('fix', 'job', 'Add the company or client name.')
@@ -63,11 +71,14 @@ export function checkPitch(p: Pitch, me: Me): PitchNote[] {
     )
 
   const need = tidyNeed(p.need)
-  if (!need)
+  const client = p.for === 'client'
+  if (!need && !p.notice.trim())
     add(
       'fix',
       'need',
-      'Finish the sentence: they need someone who can… This is how they know you read their post.'
+      client
+        ? 'Say one real thing you noticed about them. It shows this is not a message you send to everyone.'
+        : 'Finish the sentence: they need someone who can… This is how they know you read their post.'
     )
   else if (need.length > 110)
     add(
@@ -75,7 +86,19 @@ export function checkPitch(p: Pitch, me: Me): PitchNote[] {
       'need',
       'This is long. Pick the one or two things that matter most.'
     )
-  if (need && p.asks.trim() && copiesJob(need, p.asks))
+  if (p.notice.trim().length > 140)
+    add('tip', 'need', 'What you noticed is long. One clear thing is enough.')
+  if (client && need && !p.notice.trim())
+    add(
+      'tip',
+      'need',
+      'Add one real thing you noticed about them. It makes the first line much stronger.'
+    )
+  if (
+    !client &&
+    p.asks.trim() &&
+    (copiesJob(need, p.asks) || copiesJob(p.notice, p.asks))
+  )
     add('tip', 'need', 'This copies their post. Say it in your own words.')
 
   const m = matchNeeds(p, me)
@@ -181,7 +204,7 @@ export function checkPitch(p: Pitch, me: Me): PitchNote[] {
 
 const LONG: Record<Kind, number> = {
   application: 130,
-  dm: 65,
+  dm: 75,
   email: 150,
   followup: 70,
   intro: 150,
@@ -221,7 +244,8 @@ export function checkText(
     out.push('This sounds copied. Use words you would say yourself.')
   if (/[\u2012-\u2015]|\s-+\s/.test(plain))
     out.push('Take out the dash. A full stop or comma reads better.')
-  if (copiesJob(plain, p.asks))
+  // For a client, that box holds their own words about them, not a job post.
+  if (p.for === 'job' && copiesJob(plain, p.asks))
     out.push('This copies their job post. Say it in your own words.')
   const known = [
     ...me.projects.flatMap((x) => [x.title, x.made, x.changed, x.tools]),
@@ -230,6 +254,7 @@ export function checkText(
     p.role,
     p.company,
     p.need,
+    p.notice,
     p.did,
     p.proof.title,
     p.proof.made,
