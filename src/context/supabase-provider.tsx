@@ -7,6 +7,14 @@ import {
 } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { toast } from 'sonner'
+import {
+  IDLE_MS,
+  idleFor,
+  isAuthKey,
+  sessionOwner,
+  signInUrl,
+  touch,
+} from '@/lib/session'
 import { supabase } from '@/lib/supabase'
 
 interface SupabaseContextType {
@@ -44,17 +52,16 @@ const SupabaseContext = createContext<SupabaseContextType | undefined>(
   undefined
 )
 
-// 5 minutes in ms
-const IDLE_TIMEOUT_MS = 5 * 60 * 1000
-const WARNING_MS = 1 * 60 * 1000 // 1 min before logout
+const WARNING_MS = 60 * 1000 // 1 minute before signing out
 
 export function SupabaseProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
 
   const signOut = useCallback(async () => {
+    const { pathname, search } = window.location
     await supabase.auth.signOut()
-    window.location.href = '/sign-in'
+    window.location.href = signInUrl(pathname + search)
   }, [])
 
   useEffect(() => {
@@ -68,6 +75,7 @@ export function SupabaseProvider({ children }: { children: ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN') touch()
       setSession(session)
 
       // When a user clicks an invite link or forgot password link,
@@ -85,46 +93,70 @@ export function SupabaseProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe()
   }, [])
 
-  // Idle Timeout Logic
+  // Another tab signed out, or someone else signed in there. This tab must not keep the old page.
+  const owner = session?.user.id
   useEffect(() => {
-    if (!session) return
+    if (!owner) return
+    const changed = (e: StorageEvent) => {
+      if (!isAuthKey(e.key) || sessionOwner(e.newValue) === owner) return
+      const { pathname, search } = window.location
+      if (e.newValue) window.location.reload()
+      else window.location.href = signInUrl(pathname + search)
+    }
+    window.addEventListener('storage', changed)
+    return () => window.removeEventListener('storage', changed)
+  }, [owner])
 
-    let timeoutId: ReturnType<typeof setTimeout>
-    let warningId: ReturnType<typeof setTimeout>
+  // Signs out after 5 minutes with nobody using any tab.
+  useEffect(() => {
+    if (!owner) return
+    let timer = 0
+    let wrote = 0
+    let warned = false
+    let over = false
 
-    const resetTimer = () => {
-      clearTimeout(timeoutId)
-      clearTimeout(warningId)
-
-      warningId = setTimeout(() => {
-        toast.warning('Your session will expire in 1 minute due to inactivity.')
-      }, IDLE_TIMEOUT_MS - WARNING_MS)
-
-      timeoutId = setTimeout(() => {
-        toast.error('Session expired due to inactivity.')
+    const check = () => {
+      window.clearTimeout(timer)
+      if (over) return
+      const idle = idleFor()
+      if (idle >= IDLE_MS) {
+        over = true
+        toast.error('Signed out after 5 minutes without activity.')
         signOut()
-      }, IDLE_TIMEOUT_MS)
+        return
+      }
+      const left = IDLE_MS - idle
+      if (left > WARNING_MS) warned = false
+      else if (!warned) {
+        warned = true
+        toast.warning('You will be signed out in 1 minute. Tap to stay.')
+      }
+      timer = window.setTimeout(
+        check,
+        left > WARNING_MS ? left - WARNING_MS : left
+      )
+    }
+    const active = () => {
+      if (over || Date.now() - wrote < 3000) return
+      // The computer slept: the time ran out before this tap.
+      if (idleFor() >= IDLE_MS) return check()
+      wrote = Date.now()
+      touch()
+      check()
     }
 
     const events = ['mousemove', 'keydown', 'mousedown', 'touchstart', 'scroll']
-    const handleActivity = () => {
-      // Throttle resets to avoid excessive timer recreation
-      requestAnimationFrame(resetTimer)
-    }
-
-    events.forEach((event) =>
-      window.addEventListener(event, handleActivity, { passive: true })
-    )
-    resetTimer()
-
+    events.forEach((e) => window.addEventListener(e, active, { passive: true }))
+    document.addEventListener('visibilitychange', check)
+    // A session that just began, such as from an invite or a password email.
+    if (idleFor() === Infinity) touch()
+    check()
     return () => {
-      events.forEach((event) =>
-        window.removeEventListener(event, handleActivity)
-      )
-      clearTimeout(timeoutId)
-      clearTimeout(warningId)
+      window.clearTimeout(timer)
+      events.forEach((e) => window.removeEventListener(e, active))
+      document.removeEventListener('visibilitychange', check)
     }
-  }, [session, signOut])
+  }, [owner, signOut])
 
   return (
     <SupabaseContext.Provider

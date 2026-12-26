@@ -1,4 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
+import { tidySession } from './session'
+
+tidySession()
 
 export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -8,7 +11,7 @@ export const supabase = createClient(
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: true,
-      storage: window.sessionStorage,
+      storage: window.localStorage,
     },
   }
 )
