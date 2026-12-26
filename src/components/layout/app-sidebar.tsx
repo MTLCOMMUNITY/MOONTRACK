@@ -1,8 +1,9 @@
-import { IconBriefcase, IconHistory } from '@tabler/icons-react'
+import { IconBriefcase, IconHistory, IconX } from '@tabler/icons-react'
 import { useLayout } from '@/context/layout-provider'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { usePastPrograms } from '@/hooks/use-past-programs'
 import { useZthStatus } from '@/hooks/use-zero-to-hired'
+import { Button } from '@/components/ui/button'
 import {
   Sidebar,
   SidebarContent,
@@ -13,6 +14,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
   SidebarTrigger,
+  useSidebar,
 } from '@/components/ui/sidebar'
 import { sidebarData, adminNavGroups } from './data/sidebar-data'
 import { NavGroup } from './nav-group'
@@ -20,6 +22,7 @@ import { NavUser } from './nav-user'
 
 export function AppSidebar() {
   const { collapsible, variant } = useLayout()
+  const { setOpenMobile } = useSidebar()
   const currentUser = useCurrentUser()
   const { hasPast } = usePastPrograms()
   // Null for blocked emails, so their menu does not change. Sits right under Profile and bank.
@@ -91,6 +94,15 @@ export function AppSidebar() {
               aria-label='Collapse menu'
               className='hidden text-muted-foreground group-data-[collapsible=icon]:hidden md:inline-flex'
             />
+            <Button
+              variant='outline'
+              size='icon'
+              aria-label='Close menu'
+              onClick={() => setOpenMobile(false)}
+              className='size-11 md:hidden'
+            >
+              <IconX className='size-6' />
+            </Button>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
