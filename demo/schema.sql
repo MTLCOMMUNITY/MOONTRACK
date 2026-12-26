@@ -573,3 +573,100 @@ begin
     end if;
   end loop;
 end $$;
+-- Zero to Hired: where the work is, how much experience it asks for, and honest counts for team testers.
+create table if not exists public.zth_testers (
+  email text primary key check (email = lower(trim(email))),
+  created_at timestamptz not null default now()
+);
+alter table public.zth_testers enable row level security;
+revoke all on public.zth_testers from public, anon, authenticated;
+grant all on public.zth_testers to service_role;
+
+alter table public.zth_entries
+  add column region text check (region in ('nigeria', 'international')),
+  add column experience text check (length(experience) <= 40);
+
+-- Real payments only. A tester's count is never padded, so it always agrees with Home.
+create or replace function public.zth_paid_count(p_influencer uuid) returns int
+language sql stable security definer set search_path to 'public' as $$
+  select count(distinct coalesce(p.conversion_id, p.id))::int
+  from public.payments p left join public.conversions c on c.id = p.conversion_id
+  where p.influencer_id = p_influencer
+    and p.status = 'confirmed'
+    and p.payment_date >= timestamptz '2026-12-26 00:00:00+01'
+    and coalesce(c.same_as_partner, false) = false
+$$;
+
+create or replace function public.zth_status_of(p_influencer uuid) returns jsonb
+language plpgsql stable security definer set search_path to 'public' as $$
+declare
+  m public.zth_members;
+  v_paid int; v_ends timestamptz; v_state text; v_left int; v_notice text; v_test boolean;
+begin
+  if not exists (select 1 from public.influencers i where i.id = p_influencer and i.is_active is not false
+      and not exists (select 1 from public.zth_blocked_emails b where b.email = lower(trim(i.email)))) then
+    return null;
+  end if;
+  select z.* into m from public.zth_members z where z.influencer_id = p_influencer;
+  v_paid := public.zth_paid_count(p_influencer);
+  v_test := v_paid < 3 and exists (select 1 from public.influencers i
+    join public.zth_testers t on t.email = lower(trim(i.email)) where i.id = p_influencer);
+  v_ends := m.first_opened_at + interval '60 days';
+  v_state := case
+    when m.first_opened_at is not null and now() < v_ends then 'active'
+    when m.first_opened_at is not null then 'ended'
+    when v_paid >= 3 or v_test then 'ready'
+    else 'locked' end;
+  v_left := case when v_state = 'active' then ceil(extract(epoch from v_ends - now()) / 86400)::int end;
+  v_notice := case
+    when v_state = 'ready' then 'ready'
+    when v_state = 'ended' then 'ended'
+    when v_left <= 3 then 'left3'
+    when v_left <= 14 then 'left14'
+    when v_state = 'active' and v_left >= 58 then 'started' end;
+  if v_notice = any (coalesce(m.dismissed, '{}')) then v_notice := null; end if;
+  return jsonb_build_object('state', v_state, 'paid', v_paid, 'needed', 3, 'test', v_test,
+    'opened_at', m.first_opened_at, 'ends_at', v_ends, 'days_left', v_left, 'notice', v_notice);
+end $$;
+
+create or replace function public.zth_public_entry(e public.zth_entries) returns jsonb
+language sql stable set search_path to 'public' as $$
+  select jsonb_build_object(
+    'id', e.id, 'kind', e.kind, 'name', e.name, 'tracks', e.tracks, 'level', e.level,
+    'region', e.region, 'experience', e.experience,
+    'eligibility', e.eligibility, 'proof', e.proof, 'proof_url', e.proof_url, 'pay', e.pay,
+    'payout_route', e.payout_route, 'payout_confirmed', e.payout_confirmed,
+    'requirements', e.requirements, 'apply_url', e.apply_url, 'closes_on', e.closes_on,
+    'last_checked_on', e.last_checked_on, 'link_ok_at', e.link_ok_at)
+$$;
+
+create or replace function public.zth_missing(e public.zth_entries) returns text[]
+language sql stable set search_path to 'public' as $$
+  select array_remove(array[
+    case when cardinality(e.tracks) = 0 then 'track' end,
+    case when e.level is null then 'level' end,
+    case when e.region is null then 'Nigeria or International' end,
+    case when coalesce(trim(e.experience), '') = '' then 'experience asked for' end,
+    case when e.kind = 'job' and e.name ~* '\m(senior|sr|lead(?! gen)|principal|head of|director|chief|staff)\M' then 'entry or mid level title' end,
+    case when e.eligibility is null then 'who can apply' end,
+    case when coalesce(trim(e.proof), '') = '' then 'eligibility proof' end,
+    case when e.proof_url is null then 'proof page link' end,
+    case when not e.no_conflict then 'no conflicting page confirmed' end,
+    case when e.payout_confirmed and coalesce(trim(e.payout_route), '') = '' then 'payment route' end,
+    case when coalesce(trim(e.requirements), '') = '' then 'requirements' end,
+    case when e.last_checked_on is null then 'date checked' end,
+    case when e.last_checked_on > public.zth_today() then 'date checked is in the future' end,
+    case when e.closes_on < public.zth_today() then 'closing date has passed' end
+  ], null)
+$$;
+
+-- Teach the import about the two new columns. Everything else in it stays the same.
+do $$
+declare d text := pg_get_functiondef('public.zth_import(jsonb)'::regprocedure); o text := d;
+begin
+  d := replace(d, 'requirements, apply_url, closes_on, last_checked_on, is_preview, status)', 'requirements, apply_url, region, experience, closes_on, last_checked_on, is_preview, status)');
+  d := replace(d, 'e.requirements, e.apply_url, e.closes_on,', 'e.requirements, e.apply_url, e.region, e.experience, e.closes_on,');
+  d := replace(d, 'closes_on = e.closes_on, last_checked_on', 'region = e.region, experience = e.experience, closes_on = e.closes_on, last_checked_on');
+  if length(d) <> length(o) + 20 + 24 + 46 then raise exception 'import not updated as expected: %', length(d) - length(o); end if;
+  execute d;
+end $$;

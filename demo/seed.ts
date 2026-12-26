@@ -1,7 +1,10 @@
 // Made-up people and places for the test copy. Nothing here is real.
 export const SCENARIOS = [
+  ['zero', '0 of 3 paid'],
   ['locked', '1 of 3 paid'],
-  ['ready', 'Unlocked, not opened yet'],
+  ['two', '2 of 3 paid'],
+  ['ready', '3 of 3 paid, not started yet'],
+  ['early', '3 paid before Boxing Day'],
   ['active', 'Opened 5 days ago'],
   ['left14', '14 days left'],
   ['left3', '3 days left'],
@@ -75,11 +78,11 @@ const entries: E[] = [
   ['job', 'Data Assistant, Test Logistics', '{data-analysis}', 'beginner', 'nigeria', null, 'Nigerian bank transfer', true, 'A cleaned spreadsheet and a one-page summary.', 'dead-link', 'unchecked'],
 ]
 
-const paidAt = (day: number) => `2026-12-${26 + (day % 3)}T10:00:00Z`
+const paidAt = (day: number, early: boolean) => `2026-12-${(early ? 20 : 26) + (day % 3)}T${early ? '10' : '0' + day}:00:00Z`
 
 /** With `real`, the checked list is loaded through the same import the weekly run uses. */
 export function seed(s: string, real?: { name: string; kind: string }[]) {
-  const paid = { none: 2, locked: 1 }[s] ?? 3
+  const paid = { zero: 0, none: 2, locked: 1, two: 2 }[s] ?? 3
   const opened: Record<string, number> = { active: 5, left14: 46.5, left3: 57.5, ended: 61 }
   const q = (v: unknown) => (v === null ? 'null' : `'${String(v).replace(/'/g, "''")}'`)
   let sql = `
@@ -93,13 +96,13 @@ insert into conversions (influencer_id, ref_code, student_name, payment_status, 
 `
   for (let i = 0; i < paid; i++) {
     const c = U(200 + i)
-    sql += `insert into conversions (id, influencer_id, ref_code, student_name, payment_status, registered_at) values ('${c}', '${ME}', 'ADA-TEST', 'Test Person ${i + 1}', 'paid', '${paidAt(i)}');
-insert into payments (conversion_id, influencer_id, payment_date) values ('${c}', '${ME}', '${paidAt(i)}');`
+    sql += `insert into conversions (id, influencer_id, ref_code, student_name, payment_status, registered_at) values ('${c}', '${ME}', 'ADA-TEST', 'Test Person ${i + 1}', 'paid', '${paidAt(i, s === 'early')}');
+insert into payments (conversion_id, influencer_id, payment_date) values ('${c}', '${ME}', '${paidAt(i, s === 'early')}');`
   }
   if (real) sql += `select zth_import('${JSON.stringify(real).replace(/'/g, "''")}'::jsonb);`
   else for (const [kind, name, tracks, level, elig, pay, route, ok, needs, slug, state, prev] of entries)
-    sql += `insert into zth_entries (kind, name, tracks, level, eligibility, proof, proof_url, no_conflict, pay, payout_route, payout_confirmed, requirements, apply_url, last_checked_on, is_preview, status, link_state, link_checked_at, link_ok_at) values
- (${[kind, name, tracks, level, elig].map(q).join()}, 'Made-up example: the page says people in ${elig === 'nigeria' ? 'Nigeria' : elig === 'africa' ? 'Africa' : 'any country'} can apply.', 'https://example.com/${slug}/who-can-apply', true, ${q(pay)}, ${q(route)}, ${ok}, ${q(needs)}, 'https://example.com/${slug}', least(zth_today(), '2026-12-26'::date), ${!!prev}, 'waiting', '${state}', ${state === 'ok' ? 'now(), now()' : 'null, null'});`
+    sql += `insert into zth_entries (kind, name, tracks, level, region, experience, eligibility, proof, proof_url, no_conflict, pay, payout_route, payout_confirmed, requirements, apply_url, last_checked_on, is_preview, status, link_state, link_checked_at, link_ok_at) values
+ (${[kind, name, tracks, level, elig === 'nigeria' ? 'nigeria' : 'international', level === 'beginner' ? 'No years asked' : '2 years', elig].map(q).join()}, 'Made-up example: the page says people in ${elig === 'nigeria' ? 'Nigeria' : elig === 'africa' ? 'Africa' : 'any country'} can apply.', 'https://example.com/${slug}/who-can-apply', true, ${q(pay)}, ${q(route)}, ${ok}, ${q(needs)}, 'https://example.com/${slug}', least(zth_today(), '2026-12-26'::date), ${!!prev}, 'waiting', '${state}', ${state === 'ok' ? 'now(), now()' : 'null, null'});`
   if (!real) sql += `insert into zth_entries (kind, name, tracks, apply_url, status) values ('place', 'Test Studio with no proof yet', '{product-design}', 'https://example.com/held', 'held');`
   if (opened[s]) sql += `insert into zth_members (influencer_id, first_opened_at) values ('${ME}', now() - interval '${opened[s]} days');`
   if (s === 'none') sql += `insert into zth_blocked_emails (email) values ('ada@test.example');`

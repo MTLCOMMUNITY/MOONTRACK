@@ -17,7 +17,7 @@ if (!new URLSearchParams(location.search).has('nobar') && !sessionStorage.getIte
   }
   label.append(select)
   bar.append(label)
-  if (scenario === 'locked') {
+  if (['zero', 'locked', 'two'].includes(scenario)) {
     const b = document.createElement('button')
     b.textContent = 'Add a paid person'
     b.style.cssText = 'min-height:36px;padding:0 12px;border-radius:8px;background:#f1d28a;color:#111624;font-weight:700'
