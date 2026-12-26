@@ -7,6 +7,7 @@ import { useCurrentUser } from '@/hooks/use-current-user'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { MobileTabBar } from '@/components/layout/mobile-tab-bar'
+import { ZeroToHiredReminder } from '@/components/layout/zero-to-hired-reminder'
 import { SkipToMain } from '@/components/skip-to-main'
 
 type AuthenticatedLayoutProps = {
@@ -41,6 +42,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
             {children ?? <Outlet />}
           </SidebarInset>
           {showTabs && <MobileTabBar />}
+          {showTabs && <ZeroToHiredReminder userId={currentUser.id} />}
         </SidebarProvider>
       </LayoutProvider>
     </SearchProvider>

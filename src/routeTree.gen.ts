@@ -26,6 +26,7 @@ import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
 import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
 import { Route as AuthenticatedOptcontrolRouteRouteImport } from './routes/_authenticated/optcontrol/route'
+import { Route as AuthenticatedZeroToHiredIndexRouteImport } from './routes/_authenticated/zero-to-hired/index'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
 import { Route as AuthenticatedReferralsIndexRouteImport } from './routes/_authenticated/referrals/index'
 import { Route as AuthenticatedPayoutsIndexRouteImport } from './routes/_authenticated/payouts/index'
@@ -37,6 +38,7 @@ import { Route as AuthenticatedBankIndexRouteImport } from './routes/_authentica
 import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
+import { Route as AuthenticatedOptcontrolZeroToHiredRouteImport } from './routes/_authenticated/optcontrol/zero-to-hired'
 import { Route as AuthenticatedOptcontrolSettingsRouteImport } from './routes/_authenticated/optcontrol/settings'
 import { Route as AuthenticatedOptcontrolReportsRouteImport } from './routes/_authenticated/optcontrol/reports'
 import { Route as AuthenticatedOptcontrolPayoutsRouteImport } from './routes/_authenticated/optcontrol/payouts'
@@ -133,6 +135,12 @@ const AuthenticatedOptcontrolRouteRoute =
     path: '/optcontrol',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedZeroToHiredIndexRoute =
+  AuthenticatedZeroToHiredIndexRouteImport.update({
+    id: '/zero-to-hired/',
+    path: '/zero-to-hired/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSettingsIndexRoute =
   AuthenticatedSettingsIndexRouteImport.update({
     id: '/',
@@ -197,6 +205,12 @@ const AuthenticatedSettingsAccountRoute =
     id: '/account',
     path: '/account',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedOptcontrolZeroToHiredRoute =
+  AuthenticatedOptcontrolZeroToHiredRouteImport.update({
+    id: '/zero-to-hired',
+    path: '/zero-to-hired',
+    getParentRoute: () => AuthenticatedOptcontrolRouteRoute,
   } as any)
 const AuthenticatedOptcontrolSettingsRoute =
   AuthenticatedOptcontrolSettingsRouteImport.update({
@@ -279,6 +293,7 @@ export interface FileRoutesByFullPath {
   '/optcontrol/payouts': typeof AuthenticatedOptcontrolPayoutsRoute
   '/optcontrol/reports': typeof AuthenticatedOptcontrolReportsRoute
   '/optcontrol/settings': typeof AuthenticatedOptcontrolSettingsRoute
+  '/optcontrol/zero-to-hired': typeof AuthenticatedOptcontrolZeroToHiredRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
@@ -290,6 +305,7 @@ export interface FileRoutesByFullPath {
   '/payouts/': typeof AuthenticatedPayoutsIndexRoute
   '/referrals/': typeof AuthenticatedReferralsIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/zero-to-hired/': typeof AuthenticatedZeroToHiredIndexRoute
 }
 export interface FileRoutesByTo {
   '/ai-website-bootcamp': typeof AiWebsiteBootcampRoute
@@ -315,6 +331,7 @@ export interface FileRoutesByTo {
   '/optcontrol/payouts': typeof AuthenticatedOptcontrolPayoutsRoute
   '/optcontrol/reports': typeof AuthenticatedOptcontrolReportsRoute
   '/optcontrol/settings': typeof AuthenticatedOptcontrolSettingsRoute
+  '/optcontrol/zero-to-hired': typeof AuthenticatedOptcontrolZeroToHiredRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
@@ -326,6 +343,7 @@ export interface FileRoutesByTo {
   '/payouts': typeof AuthenticatedPayoutsIndexRoute
   '/referrals': typeof AuthenticatedReferralsIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
+  '/zero-to-hired': typeof AuthenticatedZeroToHiredIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -355,6 +373,7 @@ export interface FileRoutesById {
   '/_authenticated/optcontrol/payouts': typeof AuthenticatedOptcontrolPayoutsRoute
   '/_authenticated/optcontrol/reports': typeof AuthenticatedOptcontrolReportsRoute
   '/_authenticated/optcontrol/settings': typeof AuthenticatedOptcontrolSettingsRoute
+  '/_authenticated/optcontrol/zero-to-hired': typeof AuthenticatedOptcontrolZeroToHiredRoute
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
@@ -366,6 +385,7 @@ export interface FileRoutesById {
   '/_authenticated/payouts/': typeof AuthenticatedPayoutsIndexRoute
   '/_authenticated/referrals/': typeof AuthenticatedReferralsIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/_authenticated/zero-to-hired/': typeof AuthenticatedZeroToHiredIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -395,6 +415,7 @@ export interface FileRouteTypes {
     | '/optcontrol/payouts'
     | '/optcontrol/reports'
     | '/optcontrol/settings'
+    | '/optcontrol/zero-to-hired'
     | '/settings/account'
     | '/settings/appearance'
     | '/settings/notifications'
@@ -406,6 +427,7 @@ export interface FileRouteTypes {
     | '/payouts/'
     | '/referrals/'
     | '/settings/'
+    | '/zero-to-hired/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/ai-website-bootcamp'
@@ -431,6 +453,7 @@ export interface FileRouteTypes {
     | '/optcontrol/payouts'
     | '/optcontrol/reports'
     | '/optcontrol/settings'
+    | '/optcontrol/zero-to-hired'
     | '/settings/account'
     | '/settings/appearance'
     | '/settings/notifications'
@@ -442,6 +465,7 @@ export interface FileRouteTypes {
     | '/payouts'
     | '/referrals'
     | '/settings'
+    | '/zero-to-hired'
   id:
     | '__root__'
     | '/_authenticated'
@@ -470,6 +494,7 @@ export interface FileRouteTypes {
     | '/_authenticated/optcontrol/payouts'
     | '/_authenticated/optcontrol/reports'
     | '/_authenticated/optcontrol/settings'
+    | '/_authenticated/optcontrol/zero-to-hired'
     | '/_authenticated/settings/account'
     | '/_authenticated/settings/appearance'
     | '/_authenticated/settings/notifications'
@@ -481,6 +506,7 @@ export interface FileRouteTypes {
     | '/_authenticated/payouts/'
     | '/_authenticated/referrals/'
     | '/_authenticated/settings/'
+    | '/_authenticated/zero-to-hired/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -621,6 +647,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOptcontrolRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/zero-to-hired/': {
+      id: '/_authenticated/zero-to-hired/'
+      path: '/zero-to-hired'
+      fullPath: '/zero-to-hired/'
+      preLoaderRoute: typeof AuthenticatedZeroToHiredIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/settings/': {
       id: '/_authenticated/settings/'
       path: '/'
@@ -698,6 +731,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsAccountRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
+    '/_authenticated/optcontrol/zero-to-hired': {
+      id: '/_authenticated/optcontrol/zero-to-hired'
+      path: '/zero-to-hired'
+      fullPath: '/optcontrol/zero-to-hired'
+      preLoaderRoute: typeof AuthenticatedOptcontrolZeroToHiredRouteImport
+      parentRoute: typeof AuthenticatedOptcontrolRouteRoute
+    }
     '/_authenticated/optcontrol/settings': {
       id: '/_authenticated/optcontrol/settings'
       path: '/settings'
@@ -773,6 +813,7 @@ interface AuthenticatedOptcontrolRouteRouteChildren {
   AuthenticatedOptcontrolPayoutsRoute: typeof AuthenticatedOptcontrolPayoutsRoute
   AuthenticatedOptcontrolReportsRoute: typeof AuthenticatedOptcontrolReportsRoute
   AuthenticatedOptcontrolSettingsRoute: typeof AuthenticatedOptcontrolSettingsRoute
+  AuthenticatedOptcontrolZeroToHiredRoute: typeof AuthenticatedOptcontrolZeroToHiredRoute
   AuthenticatedOptcontrolIndexRoute: typeof AuthenticatedOptcontrolIndexRoute
 }
 
@@ -790,6 +831,8 @@ const AuthenticatedOptcontrolRouteRouteChildren: AuthenticatedOptcontrolRouteRou
     AuthenticatedOptcontrolPayoutsRoute: AuthenticatedOptcontrolPayoutsRoute,
     AuthenticatedOptcontrolReportsRoute: AuthenticatedOptcontrolReportsRoute,
     AuthenticatedOptcontrolSettingsRoute: AuthenticatedOptcontrolSettingsRoute,
+    AuthenticatedOptcontrolZeroToHiredRoute:
+      AuthenticatedOptcontrolZeroToHiredRoute,
     AuthenticatedOptcontrolIndexRoute: AuthenticatedOptcontrolIndexRoute,
   }
 
@@ -830,6 +873,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHistoryIndexRoute: typeof AuthenticatedHistoryIndexRoute
   AuthenticatedPayoutsIndexRoute: typeof AuthenticatedPayoutsIndexRoute
   AuthenticatedReferralsIndexRoute: typeof AuthenticatedReferralsIndexRoute
+  AuthenticatedZeroToHiredIndexRoute: typeof AuthenticatedZeroToHiredIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -844,6 +888,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHistoryIndexRoute: AuthenticatedHistoryIndexRoute,
   AuthenticatedPayoutsIndexRoute: AuthenticatedPayoutsIndexRoute,
   AuthenticatedReferralsIndexRoute: AuthenticatedReferralsIndexRoute,
+  AuthenticatedZeroToHiredIndexRoute: AuthenticatedZeroToHiredIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

@@ -17,6 +17,7 @@ import {
   IconAdjustments,
   IconReport,
   IconHistory,
+  IconBriefcase,
 } from '@tabler/icons-react'
 import { type SidebarData } from '../types'
 
@@ -92,6 +93,11 @@ export const adminNavGroups = [
         title: 'Reports',
         url: '/optcontrol/reports',
         icon: IconReport,
+      },
+      {
+        title: 'Zero to Hired',
+        url: '/optcontrol/zero-to-hired',
+        icon: IconBriefcase,
       },
     ],
   },

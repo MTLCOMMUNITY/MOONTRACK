@@ -1,7 +1,8 @@
-import { IconHistory } from '@tabler/icons-react'
+import { IconBriefcase, IconHistory } from '@tabler/icons-react'
 import { useLayout } from '@/context/layout-provider'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { usePastPrograms } from '@/hooks/use-past-programs'
+import { useZthStatus } from '@/hooks/use-zero-to-hired'
 import {
   Sidebar,
   SidebarContent,
@@ -21,8 +22,10 @@ export function AppSidebar() {
   const { collapsible, variant } = useLayout()
   const currentUser = useCurrentUser()
   const { hasPast } = usePastPrograms()
+  // Null for everyone who was not selected, so their menu does not change.
+  const { data: zth } = useZthStatus(currentUser.isAdmin ? '' : currentUser.id)
 
-  const navGroups =
+  const baseGroups =
     currentUser.loading && !currentUser.email
       ? []
       : currentUser.isAdmin
@@ -37,6 +40,28 @@ export function AppSidebar() {
               ],
             }))
           : sidebarData.navGroups
+
+  const navGroups =
+    zth && !currentUser.isAdmin
+      ? baseGroups.map((g) => ({
+          ...g,
+          items: [
+            g.items[0],
+            {
+              title: 'Zero to Hired',
+              url: '/zero-to-hired',
+              icon: IconBriefcase,
+              badge:
+                zth.state === 'locked'
+                  ? `${zth.paid}/${zth.needed}`
+                  : zth.state === 'ready'
+                    ? 'Open'
+                    : undefined,
+            },
+            ...g.items.slice(1),
+          ],
+        }))
+      : baseGroups
 
   return (
     <Sidebar collapsible={collapsible} variant={variant}>
