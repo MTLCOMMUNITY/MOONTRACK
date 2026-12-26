@@ -7,8 +7,10 @@ export function ZeroToHiredHomeLine({ userId }: { userId: string }) {
   const { data: s } = useZthStatus(userId)
   if (!s) return null
   const text = {
-    locked: `${s.paid} of ${s.needed} people paid`,
-    ready: 'It’s yours to open',
+    locked: `${s.paid} of ${s.needed} people paid since 26 December`,
+    ready: s.test
+      ? 'Test access. Start your 60 days'
+      : 'Unlocked. Start your 60 days',
     active: s.days_left === 1 ? 'Last day' : `${s.days_left} days left`,
     ended: 'See your tracker',
   }[s.state]

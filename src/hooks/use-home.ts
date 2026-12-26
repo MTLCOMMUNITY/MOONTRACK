@@ -213,8 +213,14 @@ export function useHome() {
       }
     }
     load()
+    // Keeps these counts in step with Zero to Hired when they come back to the tab.
+    const back = () => {
+      if (document.visibilityState === 'visible') load()
+    }
+    document.addEventListener('visibilitychange', back)
     return () => {
       alive = false
+      document.removeEventListener('visibilitychange', back)
     }
   }, [tick])
 

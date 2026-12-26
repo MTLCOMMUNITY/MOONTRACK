@@ -87,6 +87,8 @@ export function EntryDialog({
       name: d.name?.trim() ?? '',
       tracks: d.tracks,
       level: d.level ?? null,
+      region: d.region ?? null,
+      experience: orNull(d.experience),
       eligibility: d.eligibility ?? null,
       proof: orNull(d.proof),
       proof_url: orNull(d.proof_url),
@@ -200,6 +202,33 @@ export function EntryDialog({
                 <option value='africa'>Africa</option>
                 <option value='worldwide'>Worldwide</option>
               </select>
+            </Field>
+          </div>
+          <div className='grid gap-4 sm:grid-cols-2'>
+            <Field label='Where the employer is' id='z-region'>
+              <select
+                id='z-region'
+                className={selectClass}
+                value={d.region ?? ''}
+                onChange={(e) =>
+                  set({
+                    region: (e.target.value || null) as AdminEntry['region'],
+                  })
+                }
+              >
+                <option value=''>Choose</option>
+                <option value='nigeria'>Nigeria</option>
+                <option value='international'>International</option>
+              </select>
+            </Field>
+            <Field label='Experience asked for' id='z-exp'>
+              <Input
+                id='z-exp'
+                maxLength={40}
+                placeholder='No years asked, or 1 year'
+                value={d.experience ?? ''}
+                onChange={(e) => set({ experience: e.target.value })}
+              />
             </Field>
           </div>
           <fieldset className='flex flex-col gap-1'>

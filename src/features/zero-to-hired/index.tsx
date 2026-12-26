@@ -25,7 +25,7 @@ function Seats({ status }: { status: ZthStatus }) {
   return (
     <>
       <span className='text-sm font-medium text-[#6b4e1f]'>
-        People who paid through your link
+        People who paid through your link since 26 December
       </span>
       <span className='text-4xl font-extrabold tracking-tight md:text-5xl'>
         {done} of {status.needed}
@@ -51,8 +51,8 @@ const steps = [
     text: 'Share your link. Everyone who pays from 26 December 2026 counts, and you still earn your commission on each one.',
   },
   {
-    title: 'It opens by itself',
-    text: 'You get 60 days. They start when you tap open, not before.',
+    title: 'Start your 60 days',
+    text: 'At 3 paid people it unlocks. No form and no approval. Tap the button to start when you are ready.',
   },
   {
     title: 'Pick, apply, track',
@@ -153,10 +153,15 @@ export function ZeroToHired() {
               <Seats status={status} />
               {status.state === 'ready' ? (
                 <>
-                  <p className='text-lg font-bold'>It's yours to open.</p>
+                  <p className='text-lg font-bold'>
+                    {status.test
+                      ? 'Test access: opened early for you.'
+                      : 'Unlocked. Tap to start.'}
+                  </p>
                   <p className='max-w-xl text-sm text-[#4a5060]'>
-                    Your 60 days start when you tap the button. After that, you
-                    keep your tracker and the list as it was on your last day.
+                    Your 60 days start as soon as you tap, and cannot be paused.
+                    When they end, you keep your tracker and the list as it was
+                    on your last day.
                   </p>
                   <Button
                     size='lg'
@@ -164,14 +169,14 @@ export function ZeroToHired() {
                     disabled={opening}
                     onClick={open}
                   >
-                    {opening ? 'Opening…' : 'Open and start my 60 days'}
+                    {opening ? 'Starting…' : 'Start my 60 days'}
                   </Button>
                 </>
               ) : (
                 <>
                   <p className='max-w-xl text-sm text-[#4a5060]'>
-                    When 3 people have paid, the full list opens for you for 60
-                    days.
+                    At 3 paid people it unlocks. Then you tap to start your 60
+                    days with the full list.
                   </p>
                   <Button
                     asChild

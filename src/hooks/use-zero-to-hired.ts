@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import {
@@ -72,12 +73,40 @@ export function useZthAction() {
   }
 }
 
-export function noticeText(n: Notice) {
+type Items = TrackerItem[]
+
+/**
+ * Changes the tracker on screen straight away, then saves it. The counts, the bookmark and the
+ * follow-up text all read the same list, so they always change together. Undone if saving fails.
+ */
+export function useZthTrackerAction(userId: string) {
+  const client = useQueryClient()
+  const saving = useRef(0)
+  return async (
+    name: string,
+    args: Record<string, unknown>,
+    change: (items: Items) => Items
+  ) => {
+    const queryKey = ['zth', 'tracker', userId]
+    saving.current++
+    await client.cancelQueries({ queryKey })
+    const before = client.getQueryData<Items>(queryKey)
+    client.setQueryData<Items>(queryKey, (now) => change(now ?? []))
+    const { error } = await supabase.rpc(name, args)
+    saving.current--
+    if (error) client.setQueryData(queryKey, before)
+    // Wait for the last of several quick taps, so an older answer never undoes a newer tap.
+    if (saving.current === 0) await client.invalidateQueries({ queryKey })
+    if (error) throw new Error(error.message)
+  }
+}
+
+export function noticeText(n: Notice, test = false) {
   switch (n) {
     case 'ready':
       return {
         title: 'Zero to Hired is unlocked',
-        text: '3 people secured their seats through your link. Your 60 days start when you open it.',
+        text: `${test ? 'Opened early for you to test.' : '3 people paid through your link.'} Next, start your 60 days whenever you are ready.`,
       }
     case 'started':
       return {

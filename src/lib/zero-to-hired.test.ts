@@ -17,6 +17,7 @@ const entry = (o: Partial<Entry>) =>
     id: '1',
     kind: 'place',
     level: 'beginner',
+    region: 'nigeria',
     tracks: ['product-design'],
     ...o,
   }) as Entry
@@ -24,17 +25,24 @@ const entry = (o: Partial<Entry>) =>
 describe('Zero to Hired list', () => {
   const all = [
     entry({ id: 'a' }),
-    entry({ id: 'b', kind: 'job', level: 'experienced' }),
+    entry({
+      id: 'b',
+      kind: 'job',
+      level: 'experienced',
+      region: 'international',
+    }),
     entry({ id: 'c', tracks: TRACKS.map((t) => t.id) }),
   ]
   const ids = (e: Entry[]) => e.map((x) => x.id).join('')
 
   it('combines the filters, entry level first', () => {
-    const f = { track: 'all', level: 'all' as const }
+    const f = { track: 'all', level: 'all' as const, region: 'all' as const }
     expect(ids(filterEntries(all, f))).toBe('acb')
     expect(ids(filterEntries(all, { ...f, level: 'beginner' }))).toBe('ac')
     expect(ids(filterEntries(all, { ...f, level: 'experienced' }))).toBe('b')
     expect(ids(filterEntries(all, { ...f, track: 'cybersecurity' }))).toBe('c')
+    expect(ids(filterEntries(all, { ...f, region: 'nigeria' }))).toBe('ac')
+    expect(ids(filterEntries(all, { ...f, region: 'international' }))).toBe('b')
   })
 
   it('splits the company from a job title, and leaves platforms alone', () => {

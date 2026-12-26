@@ -12,17 +12,18 @@ export function ZeroToHiredReminder({ userId }: { userId: string }) {
     select: (l) => l.pathname.startsWith('/zero-to-hired'),
   })
   const notice = data?.notice
+  const test = data?.test
 
   useEffect(() => {
     if (!notice || notice === 'started' || onPage) return
-    const { title, text } = noticeText(notice)
+    const { title, text } = noticeText(notice, test)
     const id = toast(title, {
       id: 'zth-reminder',
       description: text,
       duration: Infinity,
       closeButton: true,
       action: {
-        label: 'Open',
+        label: 'View',
         onClick: () => navigate({ to: '/zero-to-hired' }),
       },
       onDismiss: () => {
@@ -34,7 +35,7 @@ export function ZeroToHiredReminder({ userId }: { userId: string }) {
     return () => {
       toast.dismiss(id)
     }
-  }, [notice, onPage, navigate])
+  }, [notice, test, onPage, navigate])
 
   return null
 }
