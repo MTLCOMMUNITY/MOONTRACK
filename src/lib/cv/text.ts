@@ -70,6 +70,28 @@ export function webLink(raw: string): string | undefined {
   }
 }
 
+/** True for our own example links. */
+export const isExampleLink = (raw: string) =>
+  /your-?_?(name|video|link|site|page)|^(https?:\/\/)?(www\.)?example\.(com|org)/i.test(
+    raw.trim()
+  )
+
+/** What to tell someone about a link, or null when it is fine or still empty. */
+export function linkProblem(raw: string): string | null {
+  if (!raw.trim()) return null
+  if (!webLink(raw))
+    return 'This does not look like a web link. It should look like behance.net/ada or github.com/ada.'
+  if (isExampleLink(raw))
+    return 'This is our example link. Put your own link here.'
+  return null
+}
+
+/** "behance.net/ada" becomes "https://behance.net/ada". Anything else is left as typed. */
+export function tidyLink(raw: string) {
+  const s = raw.trim()
+  return webLink(s) && !/^https?:/i.test(s) ? `https://${s}` : s
+}
+
 export const shortLink = (url: string) =>
   url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')
 

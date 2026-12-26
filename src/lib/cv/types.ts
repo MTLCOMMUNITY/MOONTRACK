@@ -7,6 +7,9 @@ export type Track =
   | 'ai-automation'
   | 'video-editing'
 
+/** What goes before the track title, so nobody claims more than they have done. */
+export type Level = 'aspiring' | 'junior' | 'none'
+
 export type Project = {
   id: string
   title: string
@@ -40,6 +43,7 @@ export type Cv = {
   phone: string
   location: string
   track: Track | ''
+  level: Level
   skills: string[]
   projects: Project[]
   jobs: Job[]
@@ -135,6 +139,8 @@ export function readCv(
     phone: text(s.phone, 40),
     location: text(s.location, 80),
     track: text(s.track) as Cv['track'],
+    // Older drafts have no choice saved. Junior is the safer start.
+    level: s.level === 'aspiring' || s.level === 'none' ? s.level : 'junior',
     skills: (Array.isArray(s.skills) ? s.skills : [])
       .map((x) => text(x, 40))
       .filter(Boolean)

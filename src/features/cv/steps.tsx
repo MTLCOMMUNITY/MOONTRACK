@@ -1,11 +1,19 @@
 import { type ReactNode, useState } from 'react'
 import { IconCheck, IconPlus, IconX } from '@tabler/icons-react'
 import { type Note, type StepId } from '@/lib/cv/checks'
-import { GUIDES, guideFor, isTrack, summaryIdeas } from '@/lib/cv/tracks'
+import {
+  GUIDES,
+  guideFor,
+  isTrack,
+  retitle,
+  summaryIdeas,
+  titleFor,
+} from '@/lib/cv/tracks'
 import {
   type Cv,
   LIMITS,
   LINK_KINDS,
+  type Level,
   blankCert,
   blankJob,
   blankLink,
@@ -16,7 +24,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
-import { Field, MonthPick, Rows } from './fields'
+import { Field, LinkField, MonthPick, Rows } from './fields'
 
 type StepProps = { cv: Cv; set: (patch: Partial<Cv>) => void; notes: Note[] }
 
@@ -74,7 +82,7 @@ function About({ cv, set }: StepProps) {
       <Field
         label='Email'
         example='Use a simple one, like adaezeokafor@gmail.com'
-        type='email'
+        type='text'
         inputMode='email'
         autoComplete='email'
         autoCapitalize='none'
@@ -102,6 +110,15 @@ function About({ cv, set }: StepProps) {
     </div>
   )
 }
+
+const LEVELS: { id: Level; when: string }[] = [
+  { id: 'aspiring', when: 'Still learning, or only practice projects so far.' },
+  { id: 'junior', when: 'Finished your training and ready for a first role.' },
+  {
+    id: 'none',
+    when: 'You have already done this work for a company or client.',
+  },
+]
 
 function Skills({ cv, set }: StepProps) {
   const [typed, setTyped] = useState('')
@@ -131,7 +148,11 @@ function Skills({ cv, set }: StepProps) {
           id='cv-track'
           value={cv.track}
           onChange={(e) =>
-            set({ track: isTrack(e.target.value) ? e.target.value : '' })
+            set(
+              retitle(cv, {
+                track: isTrack(e.target.value) ? e.target.value : '',
+              })
+            )
           }
           className='h-12 w-full rounded-2xl border border-input bg-white px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-gold md:text-sm'
         >
@@ -142,15 +163,44 @@ function Skills({ cv, set }: StepProps) {
             </option>
           ))}
         </select>
-        {guide && (
-          <p className='text-xs text-muted-foreground'>
-            Your CV will say “{guide.role}” under your name.
-          </p>
-        )}
       </div>
 
       {guide && (
         <>
+          <fieldset className='flex flex-col'>
+            <legend className='mb-2 text-sm font-semibold'>
+              Your title on the CV
+            </legend>
+            <div className='grid gap-2 md:grid-cols-3'>
+              {LEVELS.map((l) => (
+                <label
+                  key={l.id}
+                  className={cn(
+                    'flex min-h-14 cursor-pointer items-start gap-3 rounded-2xl border p-3.5 text-sm has-focus-visible:ring-2 has-focus-visible:ring-gold',
+                    cv.level === l.id
+                      ? 'border-gold bg-cream'
+                      : 'bg-white hover:bg-muted'
+                  )}
+                >
+                  <input
+                    type='radio'
+                    name='cv-level'
+                    value={l.id}
+                    checked={cv.level === l.id}
+                    onChange={() => set(retitle(cv, { level: l.id }))}
+                    className='mt-0.5 size-4 shrink-0 accent-[#9b7641]'
+                  />
+                  <span className='min-w-0'>
+                    <b className='block'>
+                      {titleFor({ track: cv.track, level: l.id })}
+                    </b>
+                    <span className='text-xs text-[#4a5060]'>{l.when}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
           <fieldset className='flex flex-col gap-2'>
             <legend className='mb-2 text-sm font-semibold'>
               Tap the skills you have
@@ -322,13 +372,9 @@ function Projects({ cv, set, notes }: StepProps) {
             value={p.tools}
             onChange={(tools) => edit({ tools })}
           />
-          <Field
+          <LinkField
             label='Link to see it'
             example={`Example: ${eg.link}`}
-            type='url'
-            inputMode='url'
-            autoCapitalize='none'
-            maxLength={300}
             value={p.link}
             onChange={(link) => edit({ link })}
           />
@@ -525,13 +571,9 @@ function Links({ cv, set, notes }: StepProps) {
               ))}
             </select>
           </div>
-          <Field
+          <LinkField
             label='Link'
             example='Open it in your browser first, then copy the address. Example: linkedin.com/in/yourname'
-            type='url'
-            inputMode='url'
-            autoCapitalize='none'
-            maxLength={300}
             value={l.url}
             onChange={(url) => edit({ url })}
           />
