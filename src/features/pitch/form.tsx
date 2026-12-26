@@ -234,8 +234,12 @@ export function PitchForm({
 
       <Part
         n={2}
-        title='What do they want?'
-        text='We read this to match it with your work. We never copy it into your pitch.'
+        title={job ? 'What do they want?' : 'What did you notice?'}
+        text={
+          job
+            ? 'We read this to match it with your work. We never copy it into your pitch.'
+            : 'This opens your pitch, so say one true thing you saw. It shows you looked before you wrote.'
+        }
       >
         <Field
           label={

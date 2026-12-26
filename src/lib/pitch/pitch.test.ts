@@ -223,8 +223,9 @@ describe('the pitches', () => {
       'In a practice project, I designed'
     )
     const t = writePitch(pitch({ need: 'run paid ads', tone: 'confident' }), me)
-    expect(t.application).toContain('The closest work I have')
-    expect(t.application).not.toMatch(/I have done this|I can help/)
+    expect(t.application).toContain('I designed 8 phone screens')
+    for (const m of [t.application, t.email, t.dm])
+      expect(m).not.toMatch(/I have (done|made)|I can help|and I can/)
     expect(t.intro).toContain('want to do more of')
   })
   it('ask to send the portfolio when there is no link, and speak to a client directly', () => {
