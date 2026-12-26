@@ -1,2 +1,4 @@
 allowBuilds:
   esbuild: true
+  # Its script only prints a message, so it does not need to run.
+  core-js: false

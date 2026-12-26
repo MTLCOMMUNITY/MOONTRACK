@@ -11,7 +11,8 @@ on:
 
 jobs:
   install-lint-build:
-    runs-on: ubuntu-latest
+    # The test browser does not support Ubuntu 26 yet.
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout code
