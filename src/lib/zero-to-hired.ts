@@ -92,7 +92,12 @@ export type Filters = {
   level: 'all' | Entry['level']
   region: 'all' | Entry['region']
   work: 'all' | keyof typeof WORK_TYPE
+  pay: 'all' | 'shown'
 }
+
+/** True when there is a real amount, not "Rate not published" or "Set per job". */
+export const showsPay = (e: Pick<Entry, 'pay'>) =>
+  /[₦$€£]\s?\d|\d\s?(usdc|usd|ngn)/i.test(e.pay ?? '')
 
 /** Entry level comes first, then the order the server gave. */
 export function filterEntries(entries: Entry[], f: Filters) {
@@ -104,7 +109,8 @@ export function filterEntries(entries: Entry[], f: Filters) {
         (f.level === 'all' || e.level === f.level) &&
         (f.region === 'all' || e.region === f.region) &&
         // Platforms have no office, so this only sorts jobs.
-        (f.work === 'all' || e.kind !== 'job' || e.work_type === f.work)
+        (f.work === 'all' || e.kind !== 'job' || e.work_type === f.work) &&
+        (f.pay === 'all' || e.kind !== 'job' || showsPay(e))
     )
     .sort((a, b) => mid(a) - mid(b))
 }

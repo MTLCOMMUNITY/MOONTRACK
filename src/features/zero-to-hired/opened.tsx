@@ -22,6 +22,7 @@ import {
   useZthTrackerAction,
 } from '@/hooks/use-zero-to-hired'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { EmptyState, StatTile, fmtDate } from '@/components/mt'
@@ -42,6 +43,7 @@ const NO_FILTERS: Filters = {
   level: 'all',
   region: 'all',
   work: 'all',
+  pay: 'all',
 }
 
 type Tab = 'job' | 'place' | 'tracker'
@@ -167,9 +169,9 @@ export function Opened({
   const track = useZthTrackerAction(userId)
   const [tab, setTab] = useState<Tab>('job')
   const [filters, setFilters] = useState(NO_FILTERS)
-  // The workplace filter is only on the Jobs tab.
+  // The workplace and pay filters are only on the Jobs tab.
   const filtering = Object.entries(filters).some(
-    ([k, v]) => v !== 'all' && (k !== 'work' || tab === 'job')
+    ([k, v]) => v !== 'all' && (!['work', 'pay'].includes(k) || tab === 'job')
   )
   const clear = () => setFilters(NO_FILTERS)
   const [viewing, setViewing] = useState<Entry | null>(null)
@@ -301,7 +303,7 @@ export function Opened({
             </Button>
           )}
         </div>
-        <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
+        <div className='grid gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3'>
           {shown.map((e) => (
             <EntryCard
               key={e.id}
@@ -439,6 +441,21 @@ export function Opened({
                 </Pick>
               </div>
             </div>
+            {kind === 'job' && count('job') > 0 && (
+              <label className='flex min-h-11 w-fit cursor-pointer items-center gap-3 text-sm font-medium'>
+                <Checkbox
+                  className='size-5'
+                  checked={filters.pay === 'shown'}
+                  onCheckedChange={(on) =>
+                    setFilters((f) => ({
+                      ...f,
+                      pay: on === true ? 'shown' : 'all',
+                    }))
+                  }
+                />
+                Only jobs that show their pay
+              </label>
+            )}
             {results(kind)}
           </TabsContent>
         ))}
