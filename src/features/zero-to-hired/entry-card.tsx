@@ -101,10 +101,10 @@ export function EntryCard({
         <span className='text-right text-xs whitespace-nowrap text-muted-foreground'>
           {e.closes_on && (
             <b className='block font-semibold text-foreground'>
-              Closes {fmtDate(e.closes_on).slice(0, 6)}
+              Closes {fmtDate(e.closes_on)}
             </b>
           )}
-          Checked {fmtDate(e.last_checked_on).slice(0, 6)}
+          Checked {fmtDate(e.last_checked_on)}
         </span>
       </div>
     </article>

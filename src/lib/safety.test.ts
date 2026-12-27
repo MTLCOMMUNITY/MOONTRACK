@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { csvCell } from './csv'
 import { safePath } from './safe-path'
+import { signInUrl } from './session'
 
 describe('where people go after signing in', () => {
   it('keeps pages inside MoonTrack', () => {
@@ -32,5 +33,15 @@ describe('spreadsheet files', () => {
     expect(csvCell('+234')).toBe(`"'+234"`)
     expect(csvCell('-2625')).toBe('"-2625"')
     expect(csvCell('Ada "A" Obi')).toBe('"Ada ""A"" Obi"')
+  })
+})
+
+describe('the way back after signing in', () => {
+  it('remembers the page, and only a page', () => {
+    expect(signInUrl('/zero-to-hired/pitch?id=1')).toBe(
+      '/sign-in?redirect=%2Fzero-to-hired%2Fpitch%3Fid%3D1'
+    )
+    expect(signInUrl('/dashboard')).toBe('/sign-in')
+    expect(signInUrl('https://bad.example')).toBe('/sign-in')
   })
 })

@@ -36,7 +36,7 @@ function TeaserCard({ job: j }: { job: Teaser }) {
         <span className='flex items-center gap-1.5 font-semibold text-[#6b4e1f]'>
           <IconLock size={16} className='shrink-0' /> Company locked
         </span>
-        Checked {fmtDate(j.last_checked_on).slice(0, 6)}
+        Checked {fmtDate(j.last_checked_on)}
       </p>
     </li>
   )
