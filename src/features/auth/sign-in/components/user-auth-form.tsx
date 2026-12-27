@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, useRouter } from '@tanstack/react-router'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { safePath } from '@/lib/safe-path'
@@ -39,7 +39,7 @@ export function UserAuthForm({
   const [isLoading, setIsLoading] = useState(false)
   const [failedAttempts, setFailedAttempts] = useState(0)
   const [lockoutTime, setLockoutTime] = useState<number | null>(null)
-  const navigate = useNavigate()
+  const router = useRouter()
 
   useEffect(() => {
     if (lockoutTime === null) return
@@ -105,7 +105,7 @@ export function UserAuthForm({
 
       // Success — navigate to dashboard (or redirectTo if provided)
       const targetPath = safePath(redirectTo)
-      navigate({ to: targetPath, replace: true })
+      router.history.replace(targetPath)
     } catch {
       toast.error('An unexpected error occurred. Please try again.')
     } finally {

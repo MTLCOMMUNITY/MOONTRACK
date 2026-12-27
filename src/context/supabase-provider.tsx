@@ -7,6 +7,7 @@ import {
 } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { toast } from 'sonner'
+import { signInUrl } from '@/lib/session'
 import { supabase } from '@/lib/supabase'
 
 interface SupabaseContextType {
@@ -53,8 +54,9 @@ export function SupabaseProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   const signOut = useCallback(async () => {
+    const { pathname, search } = window.location
     await supabase.auth.signOut()
-    window.location.href = '/sign-in'
+    window.location.href = signInUrl(pathname + search)
   }, [])
 
   useEffect(() => {

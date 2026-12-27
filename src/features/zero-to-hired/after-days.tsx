@@ -17,7 +17,7 @@ export function AfterDays({ state }: { state: ZthStatus['state'] }) {
     },
     {
       title: 'Renewal',
-      text: 'This is a one time reward. It stops by itself, so there is nothing to cancel and nothing to pay.',
+      text: 'This is a one-time reward. It stops by itself, so there is nothing to cancel and nothing to pay.',
     },
   ]
   return (
